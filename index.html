@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Float ✦</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ─────────────────────────────────────────
+   TOKENS
+───────────────────────────────────────── */
+:root {
+  --bg:#06060F;
+  --card-bg:rgba(15,15,30,0.94);
+  --card-border:rgba(255,255,255,0.07);
+  --red:#E8354A; --red-soft:#FF6B7A; --red-glow:rgba(232,53,74,0.28);
+  --text:rgba(255,255,255,0.9); --subtext:rgba(255,255,255,0.45);
+  --muted:rgba(255,255,255,0.06);
+}
+body.light {
+  --bg:#87CEEB;
+  --card-bg:rgba(255,255,255,0.84);
+  --card-border:rgba(255,255,255,0.65);
+  --text:#1a1a2e; --subtext:rgba(30,30,60,0.5);
+  --red-soft:#C75B7A;
+}
+
+/* ─────────────────────────────────────────
+   RESET + BASE
+───────────────────────────────────────── */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);min-height:100vh;overflow-x:hidden;color:var(--text);transition:background .4s;}
+
+/* ─────────────────────────────────────────
+   SPACE / SKY BG
+───────────────────────────────────────── */
+.space{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;}
+.star{position:absolute;border-radius:50%;background:white;animation:twinkle var(--dur) ease-in-out infinite;pointer-events:none;}
+body.light .star{display:none;}
+body.light .shoot{display:none;}
+@keyframes twinkle{0%,100%{opacity:.1;transform:scale(.8)}50%{opacity:var(--op);transform:scale(1)}}
+.shoot{position:absolute;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);animation:shootA var(--dur) linear infinite;opacity:0;pointer-events:none;}
+@keyframes shootA{0%{opacity:0;transform:translateX(-80px)}10%,90%{opacity:.8}100%{opacity:0;transform:translateX(300px) translateY(55px)}}
+.cloud-svg{position:absolute;pointer-events:none;animation:cloudDrift var(--dur) linear infinite;opacity:0;}
+body.light .cloud-svg{opacity:1;}
+@keyframes cloudDrift{0%{transform:translateX(-350px)}100%{transform:translateX(calc(100vw + 350px))}}
+.red-amb{position:fixed;width:700px;height:700px;border-radius:50%;background:radial-gradient(circle,rgba(232,53,74,0.06),transparent 65%);top:5%;left:50%;transform:translateX(-50%);pointer-events:none;z-index:0;animation:amb 5s ease-in-out infinite;}
+@keyframes amb{0%,100%{opacity:.7}50%{opacity:1}}
+body.light .red-amb{display:none;}
+
+/* ─────────────────────────────────────────
+   MODE TOGGLE
+───────────────────────────────────────── */
+.mode-btn{position:fixed;top:18px;right:18px;z-index:500;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:7px 15px;cursor:pointer;font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;color:rgba(255,255,255,.8);transition:all .3s;backdrop-filter:blur(10px);}
+body.light .mode-btn{background:rgba(255,255,255,.55);border-color:rgba(0,0,0,.1);color:rgba(30,30,60,.7);}
+
+/* ─────────────────────────────────────────
+   APP SHELL  — two root layers: onboarding + main
+───────────────────────────────────────── */
+#onboarding,#mainApp{position:relative;z-index:1;}
+#mainApp{display:none;}
+
+/* ─────────────────────────────────────────
+   ONBOARDING WRAPPER
+───────────────────────────────────────── */
+.ob-wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;position:relative;z-index:2;}
+
+/* dev bar */
+#devBar{display:flex;align-items:center;gap:6px;margin-bottom:14px;background:rgba(255,200,0,.1);border:1px dashed rgba(255,200,0,.3);border-radius:12px;padding:7px 12px;width:100%;max-width:640px;flex-wrap:wrap;}
+#devBar span{font-size:10px;font-weight:800;color:rgba(255,200,0,.7);letter-spacing:1px;text-transform:uppercase;margin-right:4px;}
+#devBar button{background:rgba(255,200,0,.12);border:1px solid rgba(255,200,0,.28);border-radius:8px;padding:3px 10px;font-family:'Nunito',sans-serif;font-size:11px;font-weight:700;color:rgba(255,220,0,.8);cursor:pointer;}
+
+/* card shell */
+.ob-card{background:var(--card-bg);border-radius:28px;padding:42px 48px;max-width:640px;width:100%;border:1px solid var(--card-border);box-shadow:0 8px 40px rgba(0,0,0,.12);position:relative;}
+
+/* animate the WRAP not the card — buttons are never inside opacity:0 */
+.ob-wrap{animation:cardIn .6s cubic-bezier(.34,1.56,.64,1) both;}
+@keyframes cardIn{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+
+/* progress */
+.ob-prog{width:100%;height:4px;background:rgba(255,255,255,.06);border-radius:99px;margin-bottom:30px;overflow:hidden;display:none;}
+body.light .ob-prog{background:rgba(0,0,0,.08);}
+.ob-prog-fill{height:100%;background:linear-gradient(90deg,var(--red),var(--red-soft));border-radius:99px;transition:width .6s cubic-bezier(.34,1.56,.64,1);box-shadow:0 0 10px var(--red-glow);}
+
+/* screens */
+.ob-screen{display:none;}
+.ob-screen.active{display:block;animation:screenIn .32s cubic-bezier(.34,1.56,.64,1) forwards;}
+@keyframes screenIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+
+/* balloon */
+.balloon-wrap{text-align:center;margin-bottom:10px;}
+.balloon{font-size:62px;display:inline-block;animation:balloonFloat 4s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(232,53,74,.55));}
+@keyframes balloonFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-13px) rotate(4deg)}}
+body.light .balloon{filter:drop-shadow(0 8px 14px rgba(232,53,74,.35)) drop-shadow(0 0 28px rgba(135,206,235,.5));}
+
+/* type */
+h1{font-family:'Playfair Display',serif;font-size:30px;color:#fff;line-height:1.2;margin-bottom:8px;}
+h1 em,h2 em{color:var(--red-soft);font-style:italic;}
+body.light h1,body.light h2{color:#1a1a2e;}
+h2{font-family:'Playfair Display',serif;font-size:21px;color:#fff;line-height:1.3;margin-bottom:6px;}
+.subtitle{color:var(--subtext);font-size:14px;line-height:1.6;margin-bottom:24px;}
+.section-label{display:inline-block;background:rgba(232,53,74,.13);border:1px solid rgba(232,53,74,.28);color:var(--red-soft);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:5px 14px;border-radius:99px;margin-bottom:12px;}
+
+/* q blocks */
+.q-block{margin-bottom:22px;}
+.q-label{font-size:10px;color:var(--red-soft);font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px;opacity:.85;}
+.q-text{font-family:'Playfair Display',serif;font-size:16px;color:#fff;margin-bottom:4px;line-height:1.4;}
+body.light .q-text{color:#1a1a2e;}
+.multi-hint{font-size:10px;color:var(--red-soft);font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:9px;opacity:.7;}
+
+/* choice grid */
+.choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.choice-grid.col3{grid-template-columns:1fr 1fr 1fr;}
+.choice-grid.col1{grid-template-columns:1fr;}
+.choice-btn{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:13px;padding:11px 13px;font-family:'Nunito',sans-serif;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;transition:background .15s,border-color .15s,color .15s;text-align:left;line-height:1.3;position:relative;z-index:1;}
+.choice-btn .em{font-size:16px;display:block;margin-bottom:3px;}
+.choice-btn:hover{border-color:rgba(232,53,74,.5);background:rgba(232,53,74,.1);}
+.choice-btn.selected{background:var(--red) !important;border-color:var(--red) !important;color:#fff !important;box-shadow:0 3px 14px rgba(232,53,74,.4);}
+body.light .choice-btn{background:#fff;border:2px solid #e0e0e0;color:#1a1a2e;}
+body.light .choice-btn:hover{border-color:var(--red);background:rgba(232,53,74,.06);}
+body.light .choice-btn.selected{background:var(--red) !important;border-color:var(--red) !important;color:#fff !important;}
+
+/* tags */
+.tag-cloud{display:flex;flex-wrap:wrap;gap:7px;}
+.tag{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:99px;padding:7px 14px;font-family:'Nunito',sans-serif;font-size:12px;font-weight:600;color:var(--text);cursor:pointer;transition:background .15s,border-color .15s,color .15s;position:relative;z-index:1;}
+.tag:hover{border-color:rgba(232,53,74,.5);}
+.tag.selected{background:var(--red) !important;border-color:var(--red) !important;color:#fff !important;box-shadow:0 3px 12px rgba(232,53,74,.35);}
+body.light .tag{background:#fff;border:2px solid #e0e0e0;color:#1a1a2e;}
+body.light .tag:hover{border-color:var(--red);}
+body.light .tag.selected{background:var(--red) !important;border-color:var(--red) !important;color:#fff !important;}
+
+/* emoji scale */
+.emoji-scale{display:flex;gap:7px;}
+.scale-btn{flex:1;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:13px;padding:11px 5px;cursor:pointer;font-size:20px;display:flex;flex-direction:column;align-items:center;gap:4px;transition:background .15s,border-color .15s;position:relative;z-index:1;}
+.scale-btn .lbl{font-size:9px;font-family:'Nunito';color:var(--subtext);font-weight:700;line-height:1.2;}
+.scale-btn:hover{border-color:rgba(232,53,74,.5);background:rgba(232,53,74,.1);}
+.scale-btn.selected{background:var(--red) !important;border-color:var(--red) !important;box-shadow:0 3px 14px rgba(232,53,74,.4);}
+.scale-btn.selected .lbl{color:rgba(255,255,255,.8);}
+body.light .scale-btn{background:#fff;border:2px solid #e0e0e0;}
+body.light .scale-btn.selected{background:var(--red) !important;border-color:var(--red) !important;}
+
+/* checklist */
+.checklist{display:flex;flex-direction:column;gap:5px;}
+.check-item{display:flex;align-items:center;gap:10px;padding:9px 13px;border-radius:10px;cursor:pointer;border:1px solid transparent;transition:all .16s;font-size:13px;font-weight:600;color:var(--text);}
+.check-item:hover{background:rgba(255,255,255,.04);}
+.check-item.checked{background:rgba(232,53,74,.09);border-color:rgba(232,53,74,.24);color:var(--red-soft);}
+.checkbox{width:20px;height:20px;border-radius:6px;border:1.5px solid rgba(255,255,255,.15);background:transparent;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;transition:all .16s;}
+.check-item.checked .checkbox{background:var(--red);border-color:var(--red);color:white;}
+body.light .check-item{color:#1a1a2e;}
+body.light .checkbox{border-color:rgba(0,0,0,.2);}
+
+/* divider */
+.divider{height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent);margin:18px 0;}
+body.light .divider{background:linear-gradient(90deg,transparent,rgba(0,0,0,.1),transparent);}
+
+/* text input */
+input[type="text"]{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px 15px;font-family:'Nunito',sans-serif;font-size:15px;color:#fff;outline:none;transition:all .2s;}
+input[type="text"]:focus{border-color:rgba(232,53,74,.48);background:rgba(232,53,74,.05);box-shadow:0 0 0 3px rgba(232,53,74,.1);}
+input[type="text"]::placeholder{color:rgba(255,255,255,.2);}
+body.light input[type="text"]{background:rgba(255,255,255,.7);border-color:rgba(0,0,0,.12);color:#1a1a2e;}
+body.light input[type="text"]::placeholder{color:rgba(0,0,0,.3);}
+body.light input[type="text"]:focus{background:white;border-color:rgba(232,53,74,.45);}
+
+/* nav row */
+.nav-row{display:flex;align-items:center;justify-content:space-between;margin-top:26px;}
+.nav-btn{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:99px;padding:9px 19px;font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;color:var(--subtext);cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:5px;}
+.nav-btn:hover:not(:disabled){border-color:rgba(232,53,74,.38);color:var(--red-soft);transform:translateY(-1px);}
+.nav-btn:disabled{opacity:.2;cursor:not-allowed;}
+body.light .nav-btn{background:rgba(255,255,255,.6);border-color:rgba(0,0,0,.12);color:rgba(30,30,60,.6);}
+.step-dots{display:flex;gap:6px;align-items:center;}
+.dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.15);transition:all .25s;cursor:pointer;}
+.dot.active{background:var(--red);width:20px;border-radius:99px;box-shadow:0 0 8px var(--red-glow);}
+body.light .dot{background:rgba(0,0,0,.15);}
+
+/* profile summary (screen 8) */
+.psec{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:15px;padding:15px 18px;margin-bottom:11px;}
+.psec h3{font-family:'Playfair Display',serif;font-size:13px;color:var(--red-soft);margin-bottom:8px;}
+.ptag{display:inline-block;background:rgba(232,53,74,.11);border:1px solid rgba(232,53,74,.28);border-radius:99px;padding:3px 10px;font-size:11px;font-weight:600;color:var(--red-soft);margin:3px;}
+body.light .psec{background:rgba(255,255,255,.5);border-color:rgba(0,0,0,.08);}
+
+/* btn-primary (shared) */
+.btn-primary{background:linear-gradient(135deg,var(--red),#B02035);color:white;border:none;border-radius:99px;padding:14px 36px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;transition:all .26s cubic-bezier(.34,1.56,.64,1);box-shadow:0 4px 22px rgba(232,53,74,.38);letter-spacing:.3px;}
+.btn-primary:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 8px 30px rgba(232,53,74,.5);}
+
+/* sparkle */
+@keyframes sparkle{0%{opacity:0;transform:scale(0) rotate(0)}50%{opacity:1;transform:scale(1.4) rotate(180deg)}100%{opacity:0;transform:scale(0) rotate(360deg)}}
+.sparkle{position:absolute;pointer-events:none;animation:sparkle .9s ease-out forwards;z-index:999;}
+
+/* ─────────────────────────────────────────
+   MAIN APP
+───────────────────────────────────────── */
+.app{display:flex;flex-direction:column;align-items:center;padding:0 16px 60px;min-height:100vh;position:relative;z-index:2;}
+
+/* header */
+.header{width:100%;max-width:480px;display:flex;align-items:center;justify-content:space-between;padding:24px 0 16px;}
+.greeting{font-size:12px;color:var(--subtext);font-weight:600;letter-spacing:.5px;}
+.date-lbl{font-family:'Playfair Display',serif;font-size:18px;color:#fff;font-style:italic;}
+body.light .date-lbl{color:#1a1a2e;}
+.streak-pill{display:flex;align-items:center;gap:7px;background:rgba(232,53,74,.12);border:1px solid rgba(232,53,74,.3);border-radius:99px;padding:7px 15px;box-shadow:0 0 20px rgba(232,53,74,.12);}
+.s-fire{font-size:17px;animation:ff 1.5s ease-in-out infinite;}
+@keyframes ff{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.15) rotate(3deg)}}
+.s-num{font-size:19px;font-weight:800;color:var(--red-soft);}
+.s-lbl{font-size:9px;font-weight:700;color:var(--subtext);letter-spacing:1px;text-transform:uppercase;}
+
+/* top tabs */
+.top-tabs{width:100%;max-width:480px;display:flex;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:99px;padding:4px;margin-bottom:20px;}
+body.light .top-tabs{background:rgba(255,255,255,.4);border-color:rgba(0,0,0,.08);}
+.top-tab{flex:1;padding:9px 4px;border:none;border-radius:99px;background:transparent;font-family:'Nunito',sans-serif;font-size:11px;font-weight:700;color:var(--subtext);cursor:pointer;transition:all .2s;white-space:nowrap;}
+.top-tab.active{background:linear-gradient(135deg,var(--red),#B02035);color:white;box-shadow:0 2px 16px rgba(232,53,74,.3);}
+.view{display:none;width:100%;max-width:480px;flex-direction:column;align-items:stretch;}
+.view.active{display:flex;}
+
+/* ── deck ── */
+.prog-row{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.prog-bar{flex:1;height:4px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--red),var(--red-soft));border-radius:99px;transition:width .5s cubic-bezier(.34,1.56,.64,1);box-shadow:0 0 10px var(--red-glow);}
+.prog-txt{font-size:11px;font-weight:700;color:var(--subtext);white-space:nowrap;}
+.card-stack{position:relative;width:100%;height:420px;margin-bottom:20px;}
+.ghost{position:absolute;inset:0;border-radius:24px;pointer-events:none;}
+.ghost.g1{background:rgba(20,20,40,.7);border:1px solid rgba(255,255,255,.05);transform:scale(.94) translateY(11px);z-index:1;}
+.ghost.g2{background:rgba(16,16,32,.5);border:1px solid rgba(255,255,255,.03);transform:scale(.88) translateY(21px);z-index:0;}
+.fc{position:absolute;inset:0;z-index:2;background:linear-gradient(145deg,rgba(18,18,36,.98),rgba(12,12,24,.98));border-radius:24px;border:1px solid rgba(255,255,255,.09);box-shadow:0 8px 60px rgba(0,0,0,.7),0 0 0 1px rgba(232,53,74,.08);display:flex;flex-direction:column;cursor:grab;overflow:hidden;}
+.fc:active{cursor:grabbing;}
+.fc::before{content:'';position:absolute;inset:0;border-radius:24px;background:radial-gradient(ellipse at 40% 0%,rgba(232,53,74,.07),transparent 55%);pointer-events:none;}
+.swipe-yes,.swipe-no{position:absolute;top:22px;opacity:0;font-family:'Playfair Display',serif;font-size:17px;font-weight:700;border-radius:10px;padding:6px 14px;z-index:10;pointer-events:none;border:2px solid;transition:opacity .1s;}
+.swipe-yes{right:18px;color:var(--red-soft);border-color:rgba(232,53,74,.6);background:rgba(232,53,74,.12);transform:rotate(12deg);}
+.swipe-no{left:18px;color:var(--subtext);border-color:rgba(255,255,255,.15);background:rgba(255,255,255,.04);transform:rotate(-12deg);}
+.fc-top{padding:22px 22px 0;flex-shrink:0;}
+.fc-cat{display:inline-flex;align-items:center;gap:6px;background:rgba(232,53,74,.12);border:1px solid rgba(232,53,74,.25);border-radius:99px;padding:4px 13px;font-size:10px;font-weight:700;color:var(--red-soft);letter-spacing:1.5px;text-transform:uppercase;}
+.fc-body{flex:1;display:flex;align-items:center;justify-content:center;padding:16px 26px;}
+.fc-text{font-family:'Playfair Display',serif;font-size:20px;line-height:1.55;color:#fff;text-align:center;}
+.fc-text em{color:var(--red-soft);font-style:italic;}
+.bdeco{position:absolute;bottom:60px;right:20px;font-size:26px;opacity:.11;transform:rotate(15deg);pointer-events:none;animation:bsw 5s ease-in-out infinite;}
+@keyframes bsw{0%,100%{transform:rotate(15deg)}50%{transform:rotate(5deg)}}
+.fc-bot{padding:0 22px 22px;text-align:center;}
+.fc-sub{font-size:11px;color:var(--subtext);font-style:italic;}
+@keyframes swR{to{transform:translateX(130%) rotate(20deg);opacity:0}}
+@keyframes swL{to{transform:translateX(-130%) rotate(-20deg);opacity:0}}
+@keyframes cEnter{from{transform:scale(.85) translateY(28px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+.sw-right{animation:swR .38s cubic-bezier(.55,0,1,.45) forwards;}
+.sw-left{animation:swL .38s cubic-bezier(.55,0,1,.45) forwards;}
+.c-enter{animation:cEnter .44s cubic-bezier(.34,1.56,.64,1) both;}
+.deck-actions{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:16px;}
+.btn-skip{width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);font-size:19px;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;color:var(--subtext);}
+.btn-skip:hover{border-color:rgba(255,255,255,.2);transform:scale(1.08);}
+.btn-hit{flex:1;max-width:210px;height:54px;background:linear-gradient(135deg,var(--red),#B02035);color:white;border:none;border-radius:99px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;transition:all .26s cubic-bezier(.34,1.56,.64,1);box-shadow:0 6px 28px rgba(232,53,74,.4);display:flex;align-items:center;justify-content:center;gap:7px;}
+.btn-hit:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 10px 36px rgba(232,53,74,.5);}
+.btn-hit.flash{animation:hf .35s ease;}
+@keyframes hf{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.deck-done{display:none;flex-direction:column;align-items:center;justify-content:center;width:100%;height:420px;background:linear-gradient(145deg,rgba(18,18,36,.98),rgba(12,12,24,.98));border-radius:24px;border:1px solid rgba(255,255,255,.07);text-align:center;padding:40px;}
+.big-balloon{font-size:58px;animation:bf 3s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(232,53,74,.5));margin-bottom:14px;}
+@keyframes bf{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-13px) rotate(4deg)}}
+.deck-done h2{font-family:'Playfair Display',serif;font-size:24px;color:#fff;margin-bottom:8px;}
+.deck-done h2 em{color:var(--red-soft);font-style:italic;}
+.deck-done p{font-size:13px;color:var(--subtext);line-height:1.7;margin-bottom:22px;}
+
+/* ── profile ── */
+.profile-tabs{display:flex;gap:6px;margin-bottom:18px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;}
+.profile-tabs::-webkit-scrollbar{display:none;}
+.ptab{flex-shrink:0;padding:8px 17px;border-radius:99px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;color:var(--subtext);cursor:pointer;transition:all .2s;}
+.ptab.active{background:rgba(232,53,74,.14);border-color:rgba(232,53,74,.4);color:var(--red-soft);}
+.section-view{display:none;flex-direction:column;}
+.section-view.active{display:flex;}
+.sec-title{font-family:'Playfair Display',serif;font-size:21px;color:#fff;margin-bottom:3px;}
+.sec-title em{color:var(--red-soft);font-style:italic;}
+body.light .sec-title{color:#1a1a2e;}
+.sec-meta{font-size:11px;color:var(--subtext);margin-bottom:16px;}
+.add-box{background:rgba(255,255,255,.03);border:1.5px dashed rgba(232,53,74,.2);border-radius:17px;padding:14px;margin-bottom:14px;}
+body.light .add-box{background:rgba(255,255,255,.4);border-color:rgba(232,53,74,.3);}
+.add-box textarea{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:11px;padding:11px 13px;font-family:'Nunito',sans-serif;font-size:14px;color:#fff;outline:none;resize:none;min-height:68px;transition:all .2s;line-height:1.5;}
+.add-box textarea:focus{border-color:rgba(232,53,74,.48);background:rgba(232,53,74,.05);box-shadow:0 0 0 3px rgba(232,53,74,.09);}
+.add-box textarea::placeholder{color:rgba(255,255,255,.2);}
+body.light .add-box textarea{background:rgba(255,255,255,.7);border-color:rgba(0,0,0,.1);color:#1a1a2e;}
+body.light .add-box textarea::placeholder{color:rgba(0,0,0,.3);}
+.add-row{display:flex;align-items:center;justify-content:space-between;margin-top:9px;gap:8px;}
+.add-hint{font-size:11px;color:var(--subtext);font-style:italic;}
+.btn-add{background:linear-gradient(135deg,var(--red),#B02035);color:white;border:none;border-radius:99px;padding:8px 20px;font-family:'Nunito',sans-serif;font-size:12px;font-weight:800;cursor:pointer;transition:all .22s cubic-bezier(.34,1.56,.64,1);box-shadow:0 3px 14px rgba(232,53,74,.3);}
+.btn-add:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(232,53,74,.42);}
+.sec-actions{display:flex;gap:7px;margin-bottom:14px;}
+.sec-act{flex:1;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:11px;padding:9px;font-family:'Nunito',sans-serif;font-size:11px;font-weight:700;color:var(--subtext);cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:5px;}
+.sec-act:hover{border-color:rgba(232,53,74,.33);color:var(--red-soft);}
+body.light .sec-act{background:rgba(255,255,255,.5);border-color:rgba(0,0,0,.1);}
+.pcards{display:flex;flex-direction:column;gap:7px;}
+.pcard{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:15px;padding:15px 17px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.pcard:hover{border-color:rgba(232,53,74,.23);background:rgba(232,53,74,.04);}
+.pcard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--red),var(--red-soft));border-radius:99px 0 0 99px;opacity:.55;}
+.pcard-text{font-family:'Playfair Display',serif;font-size:15px;color:#fff;line-height:1.5;padding-right:66px;}
+body.light .pcard{background:rgba(255,255,255,.5);border-color:rgba(0,0,0,.08);}
+body.light .pcard-text{color:#1a1a2e;}
+.pcard-actions{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;gap:5px;opacity:0;transition:opacity .17s;}
+.pcard:hover .pcard-actions{opacity:1;}
+.pcard-btn{width:29px;height:29px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;transition:all .17s;}
+.pcard-btn:hover{background:rgba(232,53,74,.14);border-color:rgba(232,53,74,.33);}
+.pcard-btn.del:hover{background:rgba(255,60,60,.14);border-color:rgba(255,60,60,.33);}
+.pcards-empty{text-align:center;padding:34px 18px;color:var(--subtext);font-size:13px;font-style:italic;border:1px dashed rgba(255,255,255,.07);border-radius:14px;}
+
+/* ── overlays ── */
+.overlay{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .25s;visibility:hidden;}
+.overlay.open{opacity:1;pointer-events:all;backdrop-filter:blur(14px);visibility:visible;}
+.card-full{background:linear-gradient(145deg,rgba(18,18,36,.99),rgba(10,10,22,.99));border:1px solid rgba(255,255,255,.1);border-radius:27px;width:100%;max-width:400px;padding:34px 29px 26px;position:relative;box-shadow:0 20px 80px rgba(0,0,0,.8),0 0 0 1px rgba(232,53,74,.09);animation:cEnter .4s cubic-bezier(.34,1.56,.64,1) both;}
+.card-full::before{content:'';position:absolute;inset:0;border-radius:27px;background:radial-gradient(ellipse at 40% 0%,rgba(232,53,74,.08),transparent 55%);pointer-events:none;}
+.cf-cat{display:inline-flex;align-items:center;gap:6px;background:rgba(232,53,74,.12);border:1px solid rgba(232,53,74,.25);border-radius:99px;padding:4px 12px;font-size:10px;font-weight:700;color:var(--red-soft);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:18px;}
+.cf-text{font-family:'Playfair Display',serif;font-size:21px;line-height:1.6;color:#fff;margin-bottom:26px;min-height:76px;}
+.cf-nav{display:flex;align-items:center;justify-content:space-between;}
+.cfn-btn{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:99px;padding:8px 18px;font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;color:var(--subtext);cursor:pointer;transition:all .2s;}
+.cfn-btn:hover{border-color:rgba(232,53,74,.38);color:var(--red-soft);}
+.cfn-pos{font-size:12px;color:var(--subtext);}
+.close-x{position:absolute;top:15px;right:15px;width:31px;height:31px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;color:var(--subtext);transition:all .17s;}
+.close-x:hover{background:rgba(232,53,74,.14);border-color:rgba(232,53,74,.33);color:var(--red-soft);}
+.edit-box{background:linear-gradient(145deg,rgba(18,18,36,.99),rgba(10,10,22,.99));border:1px solid rgba(255,255,255,.1);border-radius:23px;width:100%;max-width:400px;padding:26px;box-shadow:0 20px 80px rgba(0,0,0,.8);animation:cEnter .32s cubic-bezier(.34,1.56,.64,1) both;}
+.edit-box h3{font-family:'Playfair Display',serif;font-size:17px;color:#fff;margin-bottom:13px;}
+.edit-box h3 em{color:var(--red-soft);font-style:italic;}
+.edit-box textarea{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:11px;padding:12px 14px;font-family:'Nunito',sans-serif;font-size:14px;color:#fff;outline:none;resize:none;min-height:96px;line-height:1.6;transition:all .2s;}
+.edit-box textarea:focus{border-color:rgba(232,53,74,.48);background:rgba(232,53,74,.05);box-shadow:0 0 0 3px rgba(232,53,74,.09);}
+.edit-row{display:flex;gap:8px;margin-top:13px;}
+.btn-cancel{flex:1;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:99px;padding:10px;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;color:var(--subtext);cursor:pointer;transition:all .2s;}
+.btn-cancel:hover{color:#fff;border-color:rgba(255,255,255,.2);}
+.btn-save{flex:2;background:linear-gradient(135deg,var(--red),#B02035);color:white;border:none;border-radius:99px;padding:10px;font-family:'Nunito',sans-serif;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 4px 16px rgba(232,53,74,.3);transition:all .22s;}
+.btn-save:hover{transform:translateY(-2px);box-shadow:0 7px 22px rgba(232,53,74,.42);}
+
+/* ── explore ── */
+.explore-intro{margin-bottom:16px;}
+.explore-intro h2{font-family:'Playfair Display',serif;font-size:21px;color:#fff;margin-bottom:3px;}
+.explore-intro h2 em{color:var(--red-soft);font-style:italic;}
+body.light .explore-intro h2{color:#1a1a2e;}
+.explore-intro p{font-size:13px;color:var(--subtext);}
+.genre-tabs{display:flex;gap:6px;margin-bottom:18px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;}
+.genre-tabs::-webkit-scrollbar{display:none;}
+.gtab{flex-shrink:0;padding:7px 15px;border-radius:99px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;color:var(--subtext);cursor:pointer;transition:all .2s;}
+.gtab.active{background:rgba(232,53,74,.14);border-color:rgba(232,53,74,.38);color:var(--red-soft);}
+body.light .gtab{background:rgba(255,255,255,.5);border-color:rgba(0,0,0,.1);}
+.explore-list{display:flex;flex-direction:column;gap:10px;}
+.ecard{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:15px;padding:17px 19px;position:relative;overflow:hidden;}
+.ecard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--red),var(--red-soft));border-radius:99px 0 0 99px;opacity:.48;}
+.ecard-genre{font-size:9px;font-weight:700;color:var(--red-soft);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;}
+.ecard-text{font-family:'Playfair Display',serif;font-size:15px;line-height:1.65;color:#fff;margin-bottom:13px;}
+body.light .ecard{background:rgba(255,255,255,.5);border-color:rgba(0,0,0,.08);}
+body.light .ecard-text{color:#1a1a2e;}
+.ecard-footer{display:flex;align-items:center;justify-content:space-between;}
+.ecard-author{font-size:11px;color:var(--subtext);font-style:italic;}
+.btn-save-e{background:rgba(232,53,74,.1);border:1px solid rgba(232,53,74,.26);border-radius:99px;padding:5px 13px;font-family:'Nunito',sans-serif;font-size:11px;font-weight:700;color:var(--red-soft);cursor:pointer;transition:all .2s;}
+.btn-save-e:hover{background:rgba(232,53,74,.2);transform:scale(1.04);}
+.btn-save-e.done{background:rgba(232,53,74,.18);border-color:rgba(232,53,74,.5);cursor:default;}
+
+/* ── saved hits ── */
+.saved-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.saved-title{font-family:'Playfair Display',serif;font-size:18px;color:#fff;}
+.saved-title em{color:var(--red-soft);font-style:italic;}
+body.light .saved-title{color:#1a1a2e;}
+.count-pill{background:rgba(232,53,74,.14);border:1px solid rgba(232,53,74,.3);border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;color:var(--red-soft);}
+.saved-empty{text-align:center;padding:30px;color:var(--subtext);font-size:13px;font-style:italic;}
+.sh-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:13px;padding:13px 17px;margin-bottom:8px;animation:cEnter .4s cubic-bezier(.34,1.56,.64,1) both;}
+.sh-cat{font-size:9px;font-weight:700;color:var(--red-soft);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:5px;}
+.sh-text{font-family:'Playfair Display',serif;font-size:14px;color:var(--text);line-height:1.5;}
+body.light .sh-card{background:rgba(255,255,255,.5);}
+
+/* transition between onboarding and main */
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+.fade-up{animation:fadeUp .7s cubic-bezier(.34,1.56,.64,1) both;}
+
+/* confirm box */
+.confirm-box{background:linear-gradient(145deg,rgba(18,18,36,.99),rgba(10,10,22,.99));border:1px solid rgba(255,255,255,.1);border-radius:24px;width:100%;max-width:380px;padding:32px 28px;text-align:center;box-shadow:0 20px 80px rgba(0,0,0,.8),0 0 0 1px rgba(232,53,74,.09);animation:cEnter .38s cubic-bezier(.34,1.56,.64,1) both;}
+.confirm-icon{font-size:40px;margin-bottom:14px;animation:balloonFloat 4s ease-in-out infinite;}
+.confirm-box h3{font-family:'Playfair Display',serif;font-size:20px;color:#fff;margin-bottom:10px;}
+.confirm-box p{font-size:13px;color:var(--subtext);line-height:1.65;margin-bottom:22px;}
+.confirm-box p em{color:var(--red-soft);font-style:italic;}
+.confirm-btns{display:flex;gap:9px;}
+.btn-confirm-skip{flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:99px;padding:11px;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;color:var(--subtext);cursor:pointer;transition:all .2s;}
+.btn-confirm-skip:hover{border-color:rgba(232,53,74,.38);color:var(--red-soft);}
+
+/* quiz options strip */
+.quiz-options{margin-top:28px;padding:18px;background:rgba(255,255,255,.02);border:1px dashed rgba(255,255,255,.08);border-radius:16px;text-align:center;}
+.quiz-opt-label{font-size:11px;color:var(--subtext);margin-bottom:12px;font-style:italic;}
+.quiz-opt-btns{display:flex;gap:8px;}
+.quiz-opt-btn{flex:1;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:11px;padding:10px;font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;color:var(--subtext);cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px;}
+.quiz-opt-btn:hover{border-color:rgba(232,53,74,.33);color:var(--red-soft);}
+body.light .quiz-options{background:rgba(255,255,255,.3);border-color:rgba(0,0,0,.08);}
+body.light .quiz-opt-btn{background:rgba(255,255,255,.5);border-color:rgba(0,0,0,.1);}
+
+/* quiz tab cards */
+.quiz-card{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.5);border:1px solid rgba(0,0,0,.08);border-radius:16px;padding:18px 16px;margin-bottom:10px;cursor:pointer;transition:all .2s;}
+.quiz-card:hover{border-color:rgba(232,53,74,.35);background:rgba(255,255,255,.75);transform:translateY(-2px);box-shadow:0 4px 18px rgba(0,0,0,.08);}
+body:not(.light) .quiz-card{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08);}
+body:not(.light) .quiz-card:hover{background:rgba(232,53,74,.06);border-color:rgba(232,53,74,.28);}
+.quiz-card-icon{font-size:26px;flex-shrink:0;}
+.quiz-card-title{font-family:'Playfair Display',serif;font-size:16px;color:var(--text);margin-bottom:4px;}
+.quiz-card-sub{font-size:12px;color:var(--subtext);line-height:1.5;}
+.quiz-card-arrow{margin-left:auto;font-size:18px;color:var(--subtext);flex-shrink:0;transition:transform .2s;}
+.quiz-card:hover .quiz-card-arrow{transform:translateX(3px);color:var(--red-soft);}
+
+/* ── FRIENDS ── */
+.sky-stage{position:relative;width:100%;height:300px;border-radius:20px;overflow:hidden;margin-bottom:14px;background:linear-gradient(180deg,#c8e8f8 0%,#dff2fb 60%,#eaf7fd 100%);}
+body:not(.light) .sky-stage{background:linear-gradient(180deg,#06060F 0%,#0a0a1a 60%,#0d0d22 100%);}
+.sky-clouds{position:absolute;inset:0;pointer-events:none;}
+.sky-cloud{position:absolute;width:90px;height:32px;background:white;border-radius:99px;opacity:.7;animation:cloudDriftSky var(--cdur,24s) linear infinite;}
+.sky-cloud::before,.sky-cloud::after{content:'';position:absolute;background:white;border-radius:50%;}
+.sky-cloud::before{width:44px;height:44px;top:-20px;left:14px;}
+.sky-cloud::after{width:32px;height:32px;top:-14px;left:38px;}
+body:not(.light) .sky-cloud{opacity:.06;}
+@keyframes cloudDriftSky{0%{transform:translateX(-120px)}100%{transform:translateX(calc(100vw + 120px))}}
+.sky-ground{position:absolute;bottom:0;left:0;right:0;height:28px;background:linear-gradient(180deg,transparent,rgba(135,206,235,.3));border-top:1px solid rgba(255,255,255,.4);}
+body:not(.light) .sky-ground{background:linear-gradient(180deg,transparent,rgba(232,53,74,.06));border-color:rgba(255,255,255,.05);}
+#balloonStage{position:absolute;inset:0;}
+
+/* balloon player */
+.bplayer{position:absolute;bottom:28px;display:flex;flex-direction:column;align-items:center;transition:bottom 1.2s cubic-bezier(.34,1.56,.64,1);cursor:default;}
+.bplayer-balloon{font-size:36px;animation:bFloat var(--bspd,3s) ease-in-out infinite;filter:drop-shadow(0 4px 8px rgba(0,0,0,.15));line-height:1;}
+@keyframes bFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-10px) rotate(3deg)}}
+.bplayer-string{width:1px;height:28px;background:rgba(0,0,0,.2);margin:0 auto;}
+body:not(.light) .bplayer-string{background:rgba(255,255,255,.25);}
+.bplayer-name{font-size:10px;font-weight:800;color:rgba(0,0,0,.6);background:rgba(255,255,255,.8);border-radius:99px;padding:2px 9px;margin-top:4px;white-space:nowrap;max-width:70px;overflow:hidden;text-overflow:ellipsis;}
+body:not(.light) .bplayer-name{background:rgba(20,20,40,.8);color:rgba(255,255,255,.8);}
+.bplayer-xp{font-size:9px;font-weight:700;color:var(--red-soft);margin-top:2px;}
+.bplayer.me .bplayer-balloon{filter:drop-shadow(0 0 10px rgba(232,53,74,.5)) drop-shadow(0 4px 8px rgba(0,0,0,.15));}
+
+/* Float ID card */
+.fid-card{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.6);border:1px solid rgba(0,0,0,.08);border-radius:16px;padding:14px 16px;margin-bottom:12px;}
+body:not(.light) .fid-card{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.09);}
+.fid-label{font-size:10px;font-weight:700;color:var(--subtext);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;}
+.fid-code{font-family:'Nunito',sans-serif;font-size:18px;font-weight:800;color:var(--red-soft);letter-spacing:2px;}
+.fid-copy{background:linear-gradient(135deg,var(--red),#B02035);color:white;border:none;border-radius:99px;padding:8px 18px;font-family:'Nunito',sans-serif;font-size:12px;font-weight:800;cursor:pointer;transition:all .22s;}
+.fid-copy:hover{transform:scale(1.05);box-shadow:0 4px 14px rgba(232,53,74,.35);}
+.fid-copy.copied{background:linear-gradient(135deg,#27ae60,#1e8449);}
+
+/* add friend */
+.add-friend-box{background:rgba(255,255,255,.5);border:1px solid rgba(0,0,0,.07);border-radius:16px;padding:16px;margin-bottom:14px;}
+body:not(.light) .add-friend-box{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08);}
+.add-friend-title{font-family:'Playfair Display',serif;font-size:15px;color:var(--text);margin-bottom:10px;}
+.add-friend-row{display:flex;gap:8px;margin-bottom:7px;}
+.add-friend-row input{flex:1;background:rgba(255,255,255,.7);border:1px solid rgba(0,0,0,.1);border-radius:10px;padding:9px 12px;font-family:'Nunito',sans-serif;font-size:13px;color:var(--text);outline:none;transition:all .2s;}
+.add-friend-row input:focus{border-color:rgba(232,53,74,.45);box-shadow:0 0 0 3px rgba(232,53,74,.1);}
+body:not(.light) .add-friend-row input{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1);color:#fff;}
+body:not(.light) .add-friend-row input::placeholder{color:rgba(255,255,255,.25);}
+.btn-add-friend{background:linear-gradient(135deg,var(--red),#B02035);color:white;border:none;border-radius:10px;padding:9px 18px;font-family:'Nunito',sans-serif;font-size:13px;font-weight:800;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.btn-add-friend:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(232,53,74,.35);}
+.add-friend-hint{font-size:11px;color:var(--subtext);font-style:italic;}
+
+/* friends list */
+.friend-row{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.5);border:1px solid rgba(0,0,0,.07);border-radius:14px;padding:12px 14px;margin-bottom:8px;animation:cEnter .3s cubic-bezier(.34,1.56,.64,1) both;}
+body:not(.light) .friend-row{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08);}
+.friend-balloon{font-size:26px;line-height:1;flex-shrink:0;}
+.friend-info{flex:1;min-width:0;}
+.friend-name{font-weight:800;font-size:14px;color:var(--text);margin-bottom:2px;}
+.friend-xp-row{display:flex;align-items:center;gap:7px;}
+.friend-xp-bar{flex:1;height:5px;background:rgba(0,0,0,.07);border-radius:99px;overflow:hidden;}
+body:not(.light) .friend-xp-bar{background:rgba(255,255,255,.08);}
+.friend-xp-fill{height:100%;background:linear-gradient(90deg,var(--red),var(--red-soft));border-radius:99px;transition:width .8s cubic-bezier(.34,1.56,.64,1);}
+.friend-xp-num{font-size:10px;font-weight:700;color:var(--red-soft);white-space:nowrap;}
+.friend-rank{font-size:18px;flex-shrink:0;}
+.friend-remove{width:26px;height:26px;border-radius:50%;border:1px solid rgba(0,0,0,.1);background:transparent;cursor:pointer;font-size:11px;color:var(--subtext);display:flex;align-items:center;justify-content:center;transition:all .17s;flex-shrink:0;}
+.friend-remove:hover{background:rgba(255,60,60,.1);border-color:rgba(255,60,60,.3);color:#e55;}
+body:not(.light) .friend-remove{border-color:rgba(255,255,255,.1);}
+.friends-empty{text-align:center;padding:28px;color:var(--subtext);font-size:13px;font-style:italic;}
+.friends-syncing{text-align:center;font-size:11px;color:var(--subtext);margin-top:8px;font-style:italic;}
+
+/* XP toast */
+.xp-toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:linear-gradient(135deg,var(--red),#B02035);color:white;font-family:'Nunito',sans-serif;font-size:13px;font-weight:800;padding:10px 22px;border-radius:99px;box-shadow:0 6px 24px rgba(232,53,74,.4);opacity:0;transition:all .35s cubic-bezier(.34,1.56,.64,1);z-index:300;pointer-events:none;white-space:nowrap;}
+.xp-toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+.ins-hero{position:relative;background:linear-gradient(135deg,#E8354A 0%,#B02035 100%);border-radius:20px;padding:26px 22px;margin-bottom:14px;overflow:hidden;color:white;}
+body.light .ins-hero{box-shadow:0 6px 28px rgba(232,53,74,.3);}
+body:not(.light) .ins-hero{box-shadow:0 6px 28px rgba(232,53,74,.2);}
+.ins-hero-glow{position:absolute;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.12);top:-60px;right:-50px;pointer-events:none;}
+.ins-hero-label{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;opacity:.75;margin-bottom:6px;}
+.ins-hero-type{font-family:'Playfair Display',serif;font-size:26px;font-style:italic;font-weight:700;margin-bottom:10px;line-height:1.2;}
+.ins-hero-desc{font-size:13px;line-height:1.65;opacity:.88;}
+
+.ins-block{background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.07);border-radius:18px;padding:18px 17px;margin-bottom:12px;}
+body:not(.light) .ins-block{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08);}
+.ins-block-highlight{background:linear-gradient(135deg,rgba(232,53,74,.08),rgba(232,53,74,.04));border-color:rgba(232,53,74,.22);}
+body:not(.light) .ins-block-highlight{background:rgba(232,53,74,.08);border-color:rgba(232,53,74,.22);}
+.ins-block-title{font-family:'Playfair Display',serif;font-size:15px;color:var(--text);margin-bottom:3px;font-weight:700;}
+.ins-block-sub{font-size:11px;color:var(--subtext);margin-bottom:14px;}
+
+/* sense grid */
+.ins-sense-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.ins-sense-dot{border-radius:13px;padding:12px 8px;text-align:center;border:1.5px solid rgba(0,0,0,.07);background:rgba(255,255,255,.4);transition:all .2s;opacity:.35;}
+.ins-sense-dot.active{opacity:1;background:rgba(232,53,74,.1);border-color:rgba(232,53,74,.35);}
+body:not(.light) .ins-sense-dot{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08);}
+body:not(.light) .ins-sense-dot.active{background:rgba(232,53,74,.14);border-color:rgba(232,53,74,.4);}
+.ins-sense-icon{font-size:20px;margin-bottom:5px;}
+.ins-sense-label{font-size:10px;font-weight:700;color:var(--subtext);}
+.ins-sense-dot.active .ins-sense-label{color:var(--red-soft);}
+
+/* bars */
+.ins-bars{display:flex;flex-direction:column;gap:9px;}
+.ins-bar-row{display:flex;align-items:center;gap:10px;}
+.ins-bar-label{font-size:12px;color:var(--subtext);width:130px;flex-shrink:0;font-weight:600;}
+.ins-bar-track{flex:1;height:7px;background:rgba(0,0,0,.07);border-radius:99px;overflow:hidden;}
+body:not(.light) .ins-bar-track{background:rgba(255,255,255,.08);}
+.ins-bar-fill{height:100%;border-radius:99px;background:rgba(0,0,0,.1);transition:width .7s cubic-bezier(.34,1.56,.64,1);}
+.ins-bar-fill.active{background:linear-gradient(90deg,var(--red),var(--red-soft));box-shadow:0 0 8px rgba(232,53,74,.3);}
+
+/* love language */
+.ins-ll-grid{display:flex;flex-wrap:wrap;gap:7px;}
+.ins-ll-pill{padding:7px 14px;border-radius:99px;font-size:12px;font-weight:700;border:1.5px solid rgba(0,0,0,.08);background:rgba(255,255,255,.4);color:var(--subtext);opacity:.4;transition:all .2s;}
+.ins-ll-pill.active{opacity:1;background:rgba(232,53,74,.1);border-color:rgba(232,53,74,.38);color:var(--red-soft);}
+body:not(.light) .ins-ll-pill{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08);}
+body:not(.light) .ins-ll-pill.active{background:rgba(232,53,74,.14);border-color:rgba(232,53,74,.4);}
+
+/* tag cloud */
+.ins-tag-cloud{display:flex;flex-wrap:wrap;gap:6px;}
+.ins-tag{display:inline-block;background:rgba(232,53,74,.1);border:1px solid rgba(232,53,74,.25);border-radius:99px;padding:5px 12px;font-size:12px;font-weight:600;color:var(--red-soft);}
+body:not(.light) .ins-tag{background:rgba(232,53,74,.13);border-color:rgba(232,53,74,.3);}
+.ins-tag-sm{font-size:11px;padding:4px 10px;}
+.ins-tag-md{font-size:13px;padding:6px 13px;}
+.ins-tag-lg{font-size:14px;padding:7px 16px;font-weight:700;}
+
+/* excitement meter */
+.ins-excitement-track{height:10px;background:rgba(0,0,0,.07);border-radius:99px;overflow:hidden;margin-bottom:8px;position:relative;}
+body:not(.light) .ins-excitement-track{background:rgba(255,255,255,.08);}
+.ins-excitement-fill{height:100%;background:linear-gradient(90deg,#FFB347,var(--red),var(--red-soft));border-radius:99px;transition:width .9s cubic-bezier(.34,1.56,.64,1);position:relative;box-shadow:0 0 10px rgba(232,53,74,.3);}
+.ins-excitement-dot{position:absolute;right:-5px;top:50%;transform:translateY(-50%);width:16px;height:16px;border-radius:50%;background:white;border:3px solid var(--red);box-shadow:0 2px 8px rgba(232,53,74,.4);}
+.ins-excitement-labels{display:flex;justify-content:space-between;font-size:9px;color:var(--subtext);font-weight:700;letter-spacing:.3px;}
+
+/* values grid */
+.ins-values-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.ins-value-tile{border-radius:13px;padding:12px 6px;text-align:center;border:1.5px solid rgba(0,0,0,.07);background:rgba(255,255,255,.35);transition:all .2s;position:relative;opacity:.3;}
+.ins-value-tile.active{opacity:1;background:rgba(232,53,74,.09);border-color:rgba(232,53,74,.3);}
+body:not(.light) .ins-value-tile{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.07);}
+body:not(.light) .ins-value-tile.active{background:rgba(232,53,74,.13);border-color:rgba(232,53,74,.35);}
+.ins-value-icon{font-size:20px;margin-bottom:5px;}
+.ins-value-label{font-size:9px;font-weight:700;color:var(--subtext);}
+.ins-value-tile.active .ins-value-label{color:var(--red-soft);}
+.ins-value-check{position:absolute;top:6px;right:7px;font-size:8px;color:var(--red-soft);font-weight:800;}
+
+/* favs row */
+.ins-favs-row{display:flex;gap:8px;}
+.ins-fav{flex:1;background:rgba(255,255,255,.5);border:1px solid rgba(0,0,0,.07);border-radius:13px;padding:13px 10px;text-align:center;}
+body:not(.light) .ins-fav{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.08);}
+.ins-fav-icon{font-size:20px;margin-bottom:5px;}
+.ins-fav-label{font-size:9px;color:var(--subtext);font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px;}
+.ins-fav-val{font-family:'Playfair Display',serif;font-size:12px;color:var(--text);line-height:1.3;}
+
+/* big want */
+.ins-big-want{font-family:'Playfair Display',serif;font-size:22px;color:var(--red-soft);font-style:italic;line-height:1.4;margin-top:4px;}
+</style>
+</head>
+<body class="light">
+
+<!-- BACKGROUND -->
+<div class="space" id="space"></div>
+<div class="red-amb"></div>
+
+<!-- MODE TOGGLE -->
+<button class="mode-btn" id="modeBtn" onclick="toggleMode()">🌙 Dark</button>
+
+<!-- SKIP CONFIRM OVERLAY -->
+<div class="overlay" id="skipOverlay">
+  <div class="confirm-box">
+    <div class="confirm-icon">🎈</div>
+    <h3>Skip the quiz?</h3>
+    <p>The quiz helps Float understand you so your daily cards actually <em>land</em>. You can always do it later from My Float.</p>
+    <div class="confirm-btns">
+      <button class="btn-cancel" onclick="closeOverlay('skipOverlay')">Take the quiz</button>
+      <button class="btn-confirm-skip" onclick="skipToApp()">Skip for now</button>
+    </div>
+  </div>
+</div>
+
+<!-- REDO CONFIRM OVERLAY -->
+<div class="overlay" id="redoOverlay">
+  <div class="confirm-box">
+    <div class="confirm-icon">🔄</div>
+    <h3>Redo the quiz?</h3>
+    <p>This will clear your current quiz answers and your profile cards that were seeded from the quiz. Cards you added manually will stay.</p>
+    <div class="confirm-btns">
+      <button class="btn-cancel" onclick="closeOverlay('redoOverlay')">Keep my answers</button>
+      <button class="btn-confirm-skip" onclick="redoQuiz()">Yes, start fresh</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     ONBOARDING
+═══════════════════════════════════ -->
+<div id="onboarding">
+<div class="ob-wrap">
+
+
+
+  <div class="ob-card" id="obCard">
+    <div class="ob-prog" id="obProg"><div class="ob-prog-fill" id="obProgFill" style="width:0%"></div></div>
+
+    <!-- SCREEN 0: WELCOME -->
+    <div class="ob-screen active" id="ob-0">
+      <div class="balloon-wrap"><span class="balloon">🎈</span></div>
+      <div style="text-align:center">
+        <h1>Hello, <em>hello!</em></h1>
+        <p class="subtitle" style="margin-top:8px">Let's build your personalised gratitude profile.</p>
+      </div>
+      <div style="margin-bottom:16px">
+        <div class="q-label">Your name</div>
+        <input type="text" id="userName" placeholder="Type your name..." />
+      </div>
+      <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;">
+        <button class="btn-primary" onclick="startJourney()">Let's begin ✦</button>
+        <button class="nav-btn" onclick="confirmSkip()" style="font-size:12px;opacity:.7">Skip quiz for now →</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 1: HOW YOU FEEL THINGS -->
+    <div class="ob-screen" id="ob-1">
+      <div class="section-label">✦ Section 1 of 7 — How You Feel Things</div>
+      <h2 id="s1h">What makes <em>you</em> feel deeply?</h2>
+      <div class="q-block">
+        <div class="q-label">Q1 · Your senses</div>
+        <div class="q-text">When you think of a happy memory, what hits you?</div>
+        <div class="multi-hint" style="margin-top:6px">✦ Pick all that apply</div>
+        <div class="choice-grid" id="s1q1">
+          <button class="choice-btn" onclick="pickMulti(this,'s1q1',99)"><span class="em">👁️</span>What it looked like</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s1q1',99)"><span class="em">🎵</span>What you heard</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s1q1',99)"><span class="em">🤍</span>How it felt physically</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s1q1',99)"><span class="em">🌸</span>The smell</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s1q1',99)"><span class="em">😋</span>The taste</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s1q1',99)"><span class="em">💫</span>Just a feeling</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="q-block">
+        <div class="q-label">Q2 · How you recharge</div>
+        <div class="q-text">When you're drained, what pulls you back?</div>
+        <div class="multi-hint" style="margin-top:6px">✦ Pick all that apply</div>
+        <div class="choice-grid" id="s1q2">
+          <button class="choice-btn" onclick="pickMulti(this,'s1q2',99)"><span class="em">🌙</span>Alone time</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s1q2',99)"><span class="em">👯</span>People I love</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s1q2',99)"><span class="em">🌿</span>Nature</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s1q2',99)"><span class="em">🎨</span>Creating something</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s1q2',99)"><span class="em">💤</span>Rest & sleep</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s1q2',99)"><span class="em">🎧</span>Music</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s1q2',99)"><span class="em">🍕</span>Comfort food</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s1q2',99)"><span class="em">🏃</span>Moving my body</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="q-block">
+        <div class="q-label">Q3 · What moves you</div>
+        <div class="q-text">What kind of content makes you emotional?</div>
+        <div class="multi-hint" style="margin-top:6px">✦ Pick all that apply</div>
+        <div class="tag-cloud" id="s1q3">
+          <div class="tag" onclick="toggleTag(this)">💞 Reunions</div>
+          <div class="tag" onclick="toggleTag(this)">🏆 Underdog wins</div>
+          <div class="tag" onclick="toggleTag(this)">🤲 Kindness</div>
+          <div class="tag" onclick="toggleTag(this)">🐾 Animals</div>
+          <div class="tag" onclick="toggleTag(this)">👨‍👩‍👧 Family moments</div>
+          <div class="tag" onclick="toggleTag(this)">💕 Love stories</div>
+          <div class="tag" onclick="toggleTag(this)">🌟 Dreams coming true</div>
+          <div class="tag" onclick="toggleTag(this)">💪 Resilience</div>
+          <div class="tag" onclick="toggleTag(this)">🎵 Live music</div>
+          <div class="tag" onclick="toggleTag(this)">🌍 Nature & beauty</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="q-block">
+        <div class="q-label">Q4 · Love language</div>
+        <div class="q-text">What makes you feel most loved?</div>
+        <div class="multi-hint" style="margin-top:6px">✦ Pick all that apply</div>
+        <div class="choice-grid" id="s1q4">
+          <button class="choice-btn" onclick="pickMulti(this,'s1q4',99)"><span class="em">💬</span>Being told you're loved</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s1q4',99)"><span class="em">⏱️</span>Quality time</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s1q4',99)"><span class="em">🤗</span>Physical affection</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s1q4',99)"><span class="em">🛠️</span>Acts of service</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s1q4',99)"><span class="em">🎁</span>Thoughtful gestures</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s1q4',99)"><span class="em">👁️</span>Being truly seen</button>
+        </div>
+      </div>
+      <div class="nav-row">
+        <button class="nav-btn" onclick="obGoTo(0)">← Back</button>
+        <div class="step-dots" id="dots-1"></div>
+        <button class="nav-btn" onclick="obGoTo(2)">Next →</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 2: FAVOURITE THINGS -->
+    <div class="ob-screen" id="ob-2">
+      <div class="section-label">✦ Section 2 of 7 — Your Favourite Things</div>
+      <h2>The little things that <em>light you up</em></h2>
+      <div class="q-block">
+        <div class="q-label">Q5 · Comfort food</div>
+        <div class="q-text">What do you reach for when you need a hug?</div>
+        <div class="choice-grid" id="s2q1">
+          <button class="choice-btn" onclick="pickMulti(this,'s2q1',99)"><span class="em">🍫</span>Something sweet</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s2q1',99)"><span class="em">🧂</span>Something salty</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s2q1',99)"><span class="em">🍟</span>Fast food</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s2q1',99)"><span class="em">🍳</span>Home cooked meal</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s2q1',99)"><span class="em">🥗</span>Something fresh & light</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s2q1',99)"><span class="em">🍜</span>Something warm & soupy</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s2q1',99)"><span class="em">🍱</span>Aesthetic food</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s2q1',99)"><span class="em">🧁</span>A little treat</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s2q1',99)"><span class="em">🍕</span>Sharing food with people</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s2q1',99)"><span class="em">☕</span>A hot drink counts</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="q-block">
+        <div class="q-label">Q6 · Season</div>
+        <div class="q-text">Which season feels most like you?</div>
+        <div class="choice-grid col1" id="s2q2">
+          <button class="choice-btn" onclick="pickMulti(this,'s2q2',99)"><span class="em">🌸</span>Spring</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s2q2',99)"><span class="em">☀️</span>Summer</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s2q2',99)"><span class="em">🍂</span>Autumn</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s2q2',99)"><span class="em">❄️</span>Winter</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="q-block">
+        <div class="q-label">Q7 · Music</div>
+        <div class="q-text">What music lifts your mood instantly?</div>
+        <div class="tag-cloud" id="s2q3">
+          <div class="tag" onclick="toggleTag(this)">🎤 Pop</div>
+          <div class="tag" onclick="toggleTag(this)">🎷 R&B / Soul</div>
+          <div class="tag" onclick="toggleTag(this)">🎧 Hip-hop</div>
+          <div class="tag" onclick="toggleTag(this)">🎸 Rock / Indie</div>
+          <div class="tag" onclick="toggleTag(this)">🎻 Classical</div>
+          <div class="tag" onclick="toggleTag(this)">🎹 Electronic</div>
+          <div class="tag" onclick="toggleTag(this)">🤠 Country</div>
+          <div class="tag" onclick="toggleTag(this)">🎺 Jazz</div>
+          <div class="tag" onclick="toggleTag(this)">🧘 Ambient</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="q-block">
+        <div class="q-label">Q8 · Animals</div>
+        <div class="q-text">Favourite animal?</div>
+        <div class="choice-grid" id="s2q4">
+          <button class="choice-btn" onclick="pickMulti(this,'s2q4',99)"><span class="em">🐶</span>Dogs</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s2q4',99)"><span class="em">🐱</span>Cats</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s2q4',99)"><span class="em">🐨</span>Bears</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s2q4',99)"><span class="em">🦋</span>Birds & butterflies</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s2q4',99)"><span class="em">🐬</span>Ocean creatures</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s2q4',99)"><span class="em">🦁</span>Wild animals</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s2q4',99)"><span class="em">🐇</span>Small soft ones</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s2q4',99)"><span class="em">🌿</span>All of them</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="q-block">
+        <div class="q-label">Q9 · Small pleasures</div>
+        <div class="q-text">Which small things make your day?</div>
+        <div class="tag-cloud" id="s2q5">
+          <div class="tag" onclick="toggleTag(this)">☕ Morning coffee</div>
+          <div class="tag" onclick="toggleTag(this)">🛌 Clean sheets</div>
+          <div class="tag" onclick="toggleTag(this)">🚿 Hot shower</div>
+          <div class="tag" onclick="toggleTag(this)">☀️ Sun through a window</div>
+          <div class="tag" onclick="toggleTag(this)">📖 Getting lost in a book</div>
+          <div class="tag" onclick="toggleTag(this)">🌙 Quiet nights</div>
+          <div class="tag" onclick="toggleTag(this)">🍽️ A great meal</div>
+          <div class="tag" onclick="toggleTag(this)">🎵 The perfect song</div>
+          <div class="tag" onclick="toggleTag(this)">🤣 Laughing unexpectedly</div>
+          <div class="tag" onclick="toggleTag(this)">💌 A kind message</div>
+          <div class="tag" onclick="toggleTag(this)">🌸 A beautiful view</div>
+          <div class="tag" onclick="toggleTag(this)">🧁 A little treat</div>
+        </div>
+      </div>
+      <div class="nav-row">
+        <button class="nav-btn" onclick="obGoTo(1)">← Back</button>
+        <div class="step-dots" id="dots-2"></div>
+        <button class="nav-btn" onclick="obGoTo(3)">Next →</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 3: YOUR PEOPLE -->
+    <div class="ob-screen" id="ob-3">
+      <div class="section-label">✦ Section 3 of 7 — Your People</div>
+      <h2>The ones who make <em>life worth it</em></h2>
+      <div class="q-block">
+        <div class="q-label">Q10 · Your circle</div>
+        <div class="q-text">Who matters most to you right now?</div>
+        <div class="tag-cloud" id="s3q1">
+          <div class="tag" onclick="toggleTag(this)">🧡 My partner</div>
+          <div class="tag" onclick="toggleTag(this)">👯 Best friends</div>
+          <div class="tag" onclick="toggleTag(this)">👨‍👩‍👧 My family</div>
+          <div class="tag" onclick="toggleTag(this)">🧸 My mum</div>
+          <div class="tag" onclick="toggleTag(this)">🤝 My dad</div>
+          <div class="tag" onclick="toggleTag(this)">👧 My sister(s)</div>
+          <div class="tag" onclick="toggleTag(this)">👦 My brother(s)</div>
+          <div class="tag" onclick="toggleTag(this)">🐾 My pet(s)</div>
+          <div class="tag" onclick="toggleTag(this)">🌱 A mentor</div>
+          <div class="tag" onclick="toggleTag(this)">👶 My kids</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="q-block">
+        <div class="q-label">Q11 · What you value in people</div>
+        <div class="q-text">What do you most value in the people closest to you?</div>
+        <div class="multi-hint" style="margin-top:6px">✦ Pick up to 3</div>
+        <div class="choice-grid" id="s3q2">
+          <button class="choice-btn" onclick="pickMulti(this,'s3q2',3)"><span class="em">🛡️</span>Loyalty</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s3q2',3)"><span class="em">😂</span>Humour</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s3q2',3)"><span class="em">🤍</span>Kindness</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s3q2',3)"><span class="em">💬</span>Honesty</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s3q2',3)"><span class="em">🧠</span>Intelligence</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s3q2',3)"><span class="em">🌺</span>Warmth</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s3q2',3)"><span class="em">✨</span>Acceptance</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s3q2',3)"><span class="em">💪</span>Strength</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="q-block">
+        <div class="q-label">Q12 · Shared moments</div>
+        <div class="q-text">What memories with people make you happiest?</div>
+        <div class="tag-cloud" id="s3q3">
+          <div class="tag" onclick="toggleTag(this)">🌊 Adventures</div>
+          <div class="tag" onclick="toggleTag(this)">🍽️ Meals together</div>
+          <div class="tag" onclick="toggleTag(this)">😭 Crying laughing</div>
+          <div class="tag" onclick="toggleTag(this)">🌙 Late night talks</div>
+          <div class="tag" onclick="toggleTag(this)">🥂 Celebrations</div>
+          <div class="tag" onclick="toggleTag(this)">🛋️ Doing nothing together</div>
+          <div class="tag" onclick="toggleTag(this)">🤝 Being there in hard times</div>
+          <div class="tag" onclick="toggleTag(this)">🎉 Surprises</div>
+          <div class="tag" onclick="toggleTag(this)">🎬 Movie nights</div>
+          <div class="tag" onclick="toggleTag(this)">💌 Deep conversations</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="q-block">
+        <div class="q-label">Q13 · How people show up</div>
+        <div class="q-text">What do the people in your life do that you're most grateful for?</div>
+        <div class="tag-cloud" id="s3q4">
+          <div class="tag" onclick="toggleTag(this)">📞 They check in on me</div>
+          <div class="tag" onclick="toggleTag(this)">👂 They listen</div>
+          <div class="tag" onclick="toggleTag(this)">🌟 They believe in me</div>
+          <div class="tag" onclick="toggleTag(this)">😂 They make me laugh</div>
+          <div class="tag" onclick="toggleTag(this)">🤗 They hug me</div>
+          <div class="tag" onclick="toggleTag(this)">🛠️ They help without asking</div>
+          <div class="tag" onclick="toggleTag(this)">❤️ They love me as I am</div>
+          <div class="tag" onclick="toggleTag(this)">🌱 They push me to grow</div>
+        </div>
+      </div>
+      <div class="nav-row">
+        <button class="nav-btn" onclick="obGoTo(2)">← Back</button>
+        <div class="step-dots" id="dots-3"></div>
+        <button class="nav-btn" onclick="obGoTo(4)">Next →</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 4: YOUR STORY -->
+    <div class="ob-screen" id="ob-4">
+      <div class="section-label">✦ Section 4 of 7 — Your Story</div>
+      <h2>Your past is <em>proof</em> of who you are</h2>
+      <div class="q-block">
+        <div class="q-label">Q14 · What you've built</div>
+        <div class="q-text">What kinds of things are you proud of?</div>
+        <div class="tag-cloud" id="s4q1">
+          <div class="tag" onclick="toggleTag(this)">🎓 Education</div>
+          <div class="tag" onclick="toggleTag(this)">💼 Career wins</div>
+          <div class="tag" onclick="toggleTag(this)">💪 Getting through hard things</div>
+          <div class="tag" onclick="toggleTag(this)">💕 Relationships I've built</div>
+          <div class="tag" onclick="toggleTag(this)">🌍 Leaving my comfort zone</div>
+          <div class="tag" onclick="toggleTag(this)">🎨 Something I created</div>
+          <div class="tag" onclick="toggleTag(this)">🌱 How much I've grown</div>
+          <div class="tag" onclick="toggleTag(this)">🏠 Building a life</div>
+          <div class="tag" onclick="toggleTag(this)">🤍 Who I am as a person</div>
+          <div class="tag" onclick="toggleTag(this)">🧠 Skills I've worked hard for</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="q-block">
+        <div class="q-label">Q15 · Your resilience</div>
+        <div class="q-text">What does surviving the hard things say about you?</div>
+        <div class="choice-grid" id="s4q2">
+          <button class="choice-btn" onclick="pickMulti(this,'s4q2',99)"><span class="em">🔥</span>I'm stronger than I think</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s4q2',99)"><span class="em">🌊</span>I always find a way through</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s4q2',99)"><span class="em">💡</span>I learn from everything</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s4q2',99)"><span class="em">🌱</span>I keep growing</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s4q2',99)"><span class="em">🤍</span>I haven't given up</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s4q2',99)"><span class="em">✨</span>I'm still here & that matters</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="q-block">
+        <div class="q-label">Q16 · How you've changed</div>
+        <div class="q-text">What's better about you now than 5 years ago?</div>
+        <div class="tag-cloud" id="s4q3">
+          <div class="tag" onclick="toggleTag(this)">🧘 I know myself better</div>
+          <div class="tag" onclick="toggleTag(this)">🌟 I trust myself more</div>
+          <div class="tag" onclick="toggleTag(this)">💪 I'm more confident</div>
+          <div class="tag" onclick="toggleTag(this)">🤍 Better boundaries</div>
+          <div class="tag" onclick="toggleTag(this)">🌱 I've healed things</div>
+          <div class="tag" onclick="toggleTag(this)">😂 I take life less seriously</div>
+          <div class="tag" onclick="toggleTag(this)">💼 I've built more</div>
+          <div class="tag" onclick="toggleTag(this)">👯 Deeper relationships</div>
+          <div class="tag" onclick="toggleTag(this)">🌍 More experiences</div>
+          <div class="tag" onclick="toggleTag(this)">🎯 I know what I want</div>
+        </div>
+      </div>
+      <div class="nav-row">
+        <button class="nav-btn" onclick="obGoTo(3)">← Back</button>
+        <div class="step-dots" id="dots-4"></div>
+        <button class="nav-btn" onclick="obGoTo(5)">Next →</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 5: DAILY LIFE -->
+    <div class="ob-screen" id="ob-5">
+      <div class="section-label">✦ Section 5 of 7 — Your Daily Life</div>
+      <h2>Things you have that you <em>barely notice</em></h2>
+      <div class="q-block">
+        <div class="q-label">Q17 · What you have</div>
+        <div class="q-text">Check everything in your life right now.</div>
+        <div class="multi-hint" style="margin-top:5px">✦ These become "I have this" flashcards</div>
+        <div class="checklist" id="s5q1">
+          <div class="check-item" onclick="toggleCheck(this)"><div class="checkbox">✓</div>A safe place to sleep</div>
+          <div class="check-item" onclick="toggleCheck(this)"><div class="checkbox">✓</div>People who love me</div>
+          <div class="check-item" onclick="toggleCheck(this)"><div class="checkbox">✓</div>Food every day</div>
+          <div class="check-item" onclick="toggleCheck(this)"><div class="checkbox">✓</div>My health (even if imperfect)</div>
+          <div class="check-item" onclick="toggleCheck(this)"><div class="checkbox">✓</div>Freedom to make my own choices</div>
+          <div class="check-item" onclick="toggleCheck(this)"><div class="checkbox">✓</div>A job or income</div>
+          <div class="check-item" onclick="toggleCheck(this)"><div class="checkbox">✓</div>The internet</div>
+          <div class="check-item" onclick="toggleCheck(this)"><div class="checkbox">✓</div>Safety in my daily life</div>
+          <div class="check-item" onclick="toggleCheck(this)"><div class="checkbox">✓</div>A pet</div>
+          <div class="check-item" onclick="toggleCheck(this)"><div class="checkbox">✓</div>A sense of humour</div>
+          <div class="check-item" onclick="toggleCheck(this)"><div class="checkbox">✓</div>A home I feel safe in</div>
+          <div class="check-item" onclick="toggleCheck(this)"><div class="checkbox">✓</div>Moments of real joy</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="q-block">
+        <div class="q-label">Q18 · Your surroundings</div>
+        <div class="q-text">What about where you live are you grateful for?</div>
+        <div class="tag-cloud" id="s5q2">
+          <div class="tag" onclick="toggleTag(this)">🏙️ The city</div>
+          <div class="tag" onclick="toggleTag(this)">🌿 Nature nearby</div>
+          <div class="tag" onclick="toggleTag(this)">🛋️ My home</div>
+          <div class="tag" onclick="toggleTag(this)">🍽️ Good food around me</div>
+          <div class="tag" onclick="toggleTag(this)">👯 My community</div>
+          <div class="tag" onclick="toggleTag(this)">🚶 I can walk places</div>
+          <div class="tag" onclick="toggleTag(this)">🌅 Beautiful views</div>
+          <div class="tag" onclick="toggleTag(this)">🏥 Healthcare</div>
+          <div class="tag" onclick="toggleTag(this)">📚 Culture</div>
+          <div class="tag" onclick="toggleTag(this)">🌸 A sense of belonging</div>
+        </div>
+      </div>
+      <div class="nav-row">
+        <button class="nav-btn" onclick="obGoTo(4)">← Back</button>
+        <div class="step-dots" id="dots-5"></div>
+        <button class="nav-btn" onclick="obGoTo(6)">Next →</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 6: YOUR FUTURE -->
+    <div class="ob-screen" id="ob-6">
+      <div class="section-label">✦ Section 6 of 7 — Your Future</div>
+      <h2>Why life is <em>worth being excited about</em></h2>
+      <div class="q-block">
+        <div class="q-label">Q19 · What you want most</div>
+        <div class="q-text">What are you working toward right now?</div>
+        <div class="choice-grid" id="s6q1">
+          <button class="choice-btn" onclick="pickMulti(this,'s6q1',99)"><span class="em">💕</span>Love / connection</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s6q1',99)"><span class="em">💼</span>Career growth</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s6q1',99)"><span class="em">🏠</span>A home</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s6q1',99)"><span class="em">🌍</span>Travel & adventure</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s6q1',99)"><span class="em">🧘</span>Peace & balance</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s6q1',99)"><span class="em">💰</span>Financial freedom</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s6q1',99)"><span class="em">🎨</span>A creative dream</button>
+          <button class="choice-btn" onclick="pickMulti(this,'s6q1',99)"><span class="em">🌱</span>Personal growth</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="q-block">
+        <div class="q-label">Q20 · Bucket list</div>
+        <div class="q-text">What are you excited to experience in your lifetime?</div>
+        <div class="tag-cloud" id="s6q2">
+          <div class="tag" onclick="toggleTag(this)">✈️ Travel somewhere new</div>
+          <div class="tag" onclick="toggleTag(this)">💕 Deep love</div>
+          <div class="tag" onclick="toggleTag(this)">🎤 See a favourite artist live</div>
+          <div class="tag" onclick="toggleTag(this)">🏠 My dream home</div>
+          <div class="tag" onclick="toggleTag(this)">🌅 Total peace of mind</div>
+          <div class="tag" onclick="toggleTag(this)">🧒 A family of my own</div>
+          <div class="tag" onclick="toggleTag(this)">🎨 Create something lasting</div>
+          <div class="tag" onclick="toggleTag(this)">💼 My dream career</div>
+          <div class="tag" onclick="toggleTag(this)">🌊 Adventures in nature</div>
+          <div class="tag" onclick="toggleTag(this)">🎓 Master a skill</div>
+          <div class="tag" onclick="toggleTag(this)">💰 Financial freedom</div>
+          <div class="tag" onclick="toggleTag(this)">🌟 Impact people's lives</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="q-block">
+        <div class="q-label">Q21 · Excitement level</div>
+        <div class="q-text">How excited are you about your future right now?</div>
+        <div class="emoji-scale" id="s6q3">
+          <button class="scale-btn" onclick="pickScale(this,'s6q3')">😞<span class="lbl">Not much</span></button>
+          <button class="scale-btn" onclick="pickScale(this,'s6q3')">😐<span class="lbl">A little</span></button>
+          <button class="scale-btn" onclick="pickScale(this,'s6q3')">🙂<span class="lbl">Getting there</span></button>
+          <button class="scale-btn" onclick="pickScale(this,'s6q3')">😊<span class="lbl">Pretty excited</span></button>
+          <button class="scale-btn" onclick="pickScale(this,'s6q3')">🤩<span class="lbl">SO excited</span></button>
+        </div>
+      </div>
+      <div class="nav-row">
+        <button class="nav-btn" onclick="obGoTo(5)">← Back</button>
+        <div class="step-dots" id="dots-6"></div>
+        <button class="nav-btn" onclick="obGoTo(7)">Next →</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 7: BIG PICKER -->
+    <div class="ob-screen" id="ob-7">
+      <div class="section-label">✦ Section 7 of 7 — The Big Gratitude Picker</div>
+      <h2>Tap everything that makes <em>your heart feel full</em></h2>
+      <div class="multi-hint" style="margin-top:6px;margin-bottom:12px">✦ Select everything that resonates — even a little</div>
+      <div class="tag-cloud" id="s7q1">
+        <div class="tag" onclick="toggleTag(this)">☀️ Sunshine</div>
+        <div class="tag" onclick="toggleTag(this)">🌧️ Rain</div>
+        <div class="tag" onclick="toggleTag(this)">⭐ Stars</div>
+        <div class="tag" onclick="toggleTag(this)">🌊 The ocean</div>
+        <div class="tag" onclick="toggleTag(this)">🌲 Forests</div>
+        <div class="tag" onclick="toggleTag(this)">🌸 Flowers</div>
+        <div class="tag" onclick="toggleTag(this)">🐶 Dogs</div>
+        <div class="tag" onclick="toggleTag(this)">🐱 Cats</div>
+        <div class="tag" onclick="toggleTag(this)">☕ Coffee</div>
+        <div class="tag" onclick="toggleTag(this)">🛌 Clean sheets</div>
+        <div class="tag" onclick="toggleTag(this)">😂 Belly laughs</div>
+        <div class="tag" onclick="toggleTag(this)">🤗 Hugs</div>
+        <div class="tag" onclick="toggleTag(this)">📚 Books</div>
+        <div class="tag" onclick="toggleTag(this)">🎵 Music</div>
+        <div class="tag" onclick="toggleTag(this)">🎬 Films</div>
+        <div class="tag" onclick="toggleTag(this)">✈️ Travel</div>
+        <div class="tag" onclick="toggleTag(this)">🏠 Home</div>
+        <div class="tag" onclick="toggleTag(this)">🌅 Sunsets</div>
+        <div class="tag" onclick="toggleTag(this)">💤 Sleep</div>
+        <div class="tag" onclick="toggleTag(this)">🧁 Treats</div>
+        <div class="tag" onclick="toggleTag(this)">📱 Technology</div>
+        <div class="tag" onclick="toggleTag(this)">🌍 Being alive</div>
+        <div class="tag" onclick="toggleTag(this)">💪 My resilience</div>
+        <div class="tag" onclick="toggleTag(this)">😄 My humour</div>
+        <div class="tag" onclick="toggleTag(this)">🎨 Creativity</div>
+        <div class="tag" onclick="toggleTag(this)">🌙 Quiet nights</div>
+        <div class="tag" onclick="toggleTag(this)">🚿 Hot showers</div>
+        <div class="tag" onclick="toggleTag(this)">💌 Kind messages</div>
+        <div class="tag" onclick="toggleTag(this)">🤍 Being understood</div>
+        <div class="tag" onclick="toggleTag(this)">🔮 The future</div>
+        <div class="tag" onclick="toggleTag(this)">✨ Small magic</div>
+        <div class="tag" onclick="toggleTag(this)">🌺 Nature</div>
+        <div class="tag" onclick="toggleTag(this)">🎉 Celebrations</div>
+        <div class="tag" onclick="toggleTag(this)">🧠 My mind</div>
+        <div class="tag" onclick="toggleTag(this)">💛 Memories</div>
+        <div class="tag" onclick="toggleTag(this)">🌟 Hope</div>
+      </div>
+      <div style="text-align:center;margin-top:26px">
+        <button class="btn-primary" onclick="finishOnboarding()">Build my Float ✦</button>
+      </div>
+      <div class="nav-row" style="margin-top:14px">
+        <button class="nav-btn" onclick="obGoTo(6)">← Back</button>
+        <div class="step-dots" id="dots-7"></div>
+        <button class="nav-btn" disabled>Done ✦</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 8: PROFILE SUMMARY (transition screen) -->
+    <div class="ob-screen" id="ob-8">
+      <div class="balloon-wrap"><span class="balloon">🎈</span></div>
+      <div style="text-align:center;margin-bottom:18px">
+        <h1 id="obSummaryTitle">Your <em>Float</em> is ready ✦</h1>
+        <p class="subtitle" id="obSummarySubtitle">Here's what we know about you. Your daily deck will be built from this.</p>
+      </div>
+      <div id="obSummaryContent"></div>
+      <div style="text-align:center;margin-top:22px;display:flex;flex-direction:column;align-items:center;gap:10px;">
+        <button class="btn-primary" onclick="launchApp()">Start floating ✦</button>
+        <button class="nav-btn" onclick="obGoTo(1)" style="font-size:12px">← Review answers</button>
+      </div>
+    </div>
+
+  </div><!-- /ob-card -->
+</div><!-- /ob-wrap -->
+</div><!-- /onboarding -->
+
+<!-- ═══════════════════════════════════
+     MAIN APP
+═══════════════════════════════════ -->
+<div id="mainApp">
+
+  <!-- CARD VIEW OVERLAY -->
+  <div class="overlay" id="cvOverlay">
+    <div class="card-full" id="cardFull">
+      <button class="close-x" onclick="closeCV()">✕</button>
+      <div class="cf-cat" id="cfCat">🌸 Gratitude</div>
+      <div class="cf-text" id="cfText"></div>
+      <div class="cf-nav">
+        <button class="cfn-btn" onclick="cvNav(-1)">← Prev</button>
+        <span class="cfn-pos" id="cfPos">1 / 1</span>
+        <button class="cfn-btn" onclick="cvNav(1)">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT OVERLAY -->
+  <div class="overlay" id="editOverlay">
+    <div class="edit-box">
+      <h3>Edit <em>card</em></h3>
+      <textarea id="editTA" rows="4"></textarea>
+      <div class="edit-row">
+        <button class="btn-cancel" onclick="closeEdit()">Cancel</button>
+        <button class="btn-save" onclick="saveEdit()">Save ✦</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="xp-toast" id="xpToast">+10 XP 🎈</div>
+  <div class="app">
+    <!-- HEADER -->
+    <div class="header">
+      <div>
+        <div class="greeting" id="appGreeting">Good morning ✦</div>
+        <div class="date-lbl" id="appDate">Monday</div>
+      </div>
+      <div class="streak-pill">
+        <span class="s-fire">🔥</span>
+        <div>
+          <div class="s-num" id="streakNum">1</div>
+          <div class="s-lbl">day streak</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOP TABS -->
+    <div class="top-tabs">
+      <button class="top-tab active" onclick="switchTab('deck')">🎈 Today</button>
+      <button class="top-tab" onclick="switchTab('profile')">✦ My Float</button>
+      <button class="top-tab" onclick="switchTab('explore')">🌍 Explore</button>
+      <button class="top-tab" onclick="switchTab('saved')">💕 Saved</button>
+      <button class="top-tab" onclick="switchTab('friends')">👯 Friends</button>
+      <button class="top-tab" onclick="switchTab('quiz')">📝 Quiz</button>
+    </div>
+
+    <!-- TODAY'S DECK -->
+    <div class="view active" id="view-deck">
+      <div class="prog-row">
+        <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+        <div class="prog-txt" id="progTxt">1 / 10</div>
+      </div>
+      <div class="card-stack" id="cardStack">
+        <div class="ghost g2"></div>
+        <div class="ghost g1"></div>
+        <div class="fc" id="fc">
+          <div class="swipe-yes">✦ THIS HIT</div>
+          <div class="swipe-no">SKIP →</div>
+          <div class="fc-top"><span class="fc-cat"><span id="fcIcon">🎈</span> <span id="fcCat">Gratitude</span></span></div>
+          <div class="fc-body"><div class="fc-text" id="fcText">Loading...</div></div>
+          <div class="bdeco">🎈</div>
+          <div class="fc-bot"><div class="fc-sub" id="fcSub"></div></div>
+        </div>
+      </div>
+      <div class="deck-done" id="deckDone">
+        <div class="big-balloon">🎈</div>
+        <h2>Done for today, <em id="doneName">you</em>!</h2>
+        <p>Come back tomorrow to keep your streak. ✦</p>
+        <button class="btn-primary" onclick="replayDeck()">Replay deck ✦</button>
+      </div>
+      <div class="deck-actions" id="deckActions">
+        <button class="btn-skip" onclick="skipCard()">→</button>
+        <button class="btn-hit" id="hitBtn" onclick="hitCard()"><span>✦</span> This hit</button>
+        <button class="btn-skip" onclick="skipCard()">→</button>
+      </div>
+    </div>
+
+    <!-- MY FLOAT (profile) -->
+    <div class="view" id="view-profile">
+
+      <!-- sub-nav -->
+      <div class="profile-tabs">
+        <button class="ptab active" onclick="switchProfileTab('insights')">✦ About You</button>
+        <button class="ptab" onclick="switchProfileTab('wins')">🏆 Wins</button>
+        <button class="ptab" onclick="switchProfileTab('gratitude')">🌸 Gratitude</button>
+        <button class="ptab" onclick="switchProfileTab('excited')">🔮 Excited For</button>
+      </div>
+
+      <!-- ── INSIGHTS ── -->
+      <div class="section-view active" id="sec-insights">
+        <div id="profileInsights"><div style="text-align:center;padding:40px;color:var(--subtext);font-style:italic;">Complete the quiz to see your profile ✦</div></div>
+      </div>
+
+      <!-- ── WINS ── -->
+      <div class="section-view" id="sec-wins">
+        <div class="sec-title"><em>My Wins</em> 🏆</div>
+        <div class="sec-meta" id="meta-wins">0 cards</div>
+        <div class="add-box">
+          <textarea id="inp-wins" placeholder="Write a win — big or small. Finished something hard? Showed up? That counts."></textarea>
+          <div class="add-row"><span class="add-hint">Shift+Enter for new line</span><button class="btn-add" onclick="addCard('wins')">+ Add</button></div>
+        </div>
+        <div class="sec-actions">
+          <button class="sec-act" onclick="openCV('wins')">📖 Read all</button>
+          <button class="sec-act" onclick="shuffleSec('wins')">🔀 Shuffle</button>
+        </div>
+        <div class="pcards" id="cards-wins"></div>
+      </div>
+
+      <!-- ── GRATITUDE ── -->
+      <div class="section-view" id="sec-gratitude">
+        <div class="sec-title"><em>Gratitude</em> 🌸</div>
+        <div class="sec-meta" id="meta-gratitude">0 cards</div>
+        <div class="add-box">
+          <textarea id="inp-gratitude" placeholder="What are you grateful for? It can be tiny — a song, a person, a moment."></textarea>
+          <div class="add-row"><span class="add-hint">Shift+Enter for new line</span><button class="btn-add" onclick="addCard('gratitude')">+ Add</button></div>
+        </div>
+        <div class="sec-actions">
+          <button class="sec-act" onclick="openCV('gratitude')">📖 Read all</button>
+          <button class="sec-act" onclick="shuffleSec('gratitude')">🔀 Shuffle</button>
+        </div>
+        <div class="pcards" id="cards-gratitude"></div>
+      </div>
+
+      <!-- ── EXCITED FOR ── -->
+      <div class="section-view" id="sec-excited">
+        <div class="sec-title"><em>Excited For</em> 🔮</div>
+        <div class="sec-meta" id="meta-excited">0 cards</div>
+        <div class="add-box">
+          <textarea id="inp-excited" placeholder="What are you looking forward to? Something near, something far, something you're dreaming about."></textarea>
+          <div class="add-row"><span class="add-hint">Shift+Enter for new line</span><button class="btn-add" onclick="addCard('excited')">+ Add</button></div>
+        </div>
+        <div class="sec-actions">
+          <button class="sec-act" onclick="openCV('excited')">📖 Read all</button>
+          <button class="sec-act" onclick="shuffleSec('excited')">🔀 Shuffle</button>
+        </div>
+        <div class="pcards" id="cards-excited"></div>
+      </div>
+    </div>
+
+    <!-- EXPLORE -->
+    <div class="view" id="view-explore">
+      <div class="explore-intro">
+        <h2>Read something that <em>lands</em></h2>
+        <p>Save anything that resonates straight to your profile.</p>
+      </div>
+      <div class="genre-tabs" id="genreTabs"></div>
+      <div class="explore-list" id="exploreList"></div>
+    </div>
+
+    <!-- SAVED -->
+    <div class="view" id="view-saved">
+      <div class="saved-hdr">
+        <div class="saved-title">Cards that <em>hit</em></div>
+        <div class="count-pill" id="savedCount">0 saved</div>
+      </div>
+      <div id="savedList"><div class="saved-empty">Cards you mark "This hit" will appear here ✦</div></div>
+    </div>
+
+    <!-- FRIENDS -->
+    <div class="view" id="view-friends">
+
+      <!-- sky stage -->
+      <div class="sky-stage" id="skyStage">
+        <div class="sky-clouds">
+          <div class="sky-cloud" style="top:18%;left:5%;--cdur:22s"></div>
+          <div class="sky-cloud" style="top:35%;left:60%;--cdur:30s;transform:scale(.7)"></div>
+          <div class="sky-cloud" style="top:8%;left:75%;--cdur:26s;transform:scale(.85)"></div>
+        </div>
+        <div id="balloonStage"></div>
+        <div class="sky-ground"></div>
+      </div>
+
+      <!-- your float ID card -->
+      <div class="fid-card">
+        <div class="fid-left">
+          <div class="fid-label">Your Float ID</div>
+          <div class="fid-code" id="myFloatId">—</div>
+        </div>
+        <button class="fid-copy" id="copyIdBtn" onclick="copyFloatId()">Copy</button>
+      </div>
+
+      <!-- add friend -->
+      <div class="add-friend-box">
+        <div class="add-friend-title">Add a friend</div>
+        <div class="add-friend-row">
+          <input type="text" id="friendCodeInput" placeholder="Paste their Float ID..." maxlength="12" />
+          <button class="btn-add-friend" onclick="addFriend()">Add</button>
+        </div>
+        <div class="add-friend-hint">Share your Float ID with friends so they can add you too</div>
+      </div>
+
+      <!-- friends list -->
+      <div id="friendsList"></div>
+
+    </div>
+
+    <!-- QUIZ -->
+    <div class="view" id="view-quiz">
+      <div style="font-family:'Playfair Display',serif;font-size:22px;color:var(--text);margin-bottom:4px;">Your <em style="color:var(--red-soft)">quiz</em></div>
+      <div style="font-size:13px;color:var(--subtext);margin-bottom:24px;">Your answers shape your daily cards. Update them any time.</div>
+      <div class="quiz-card" onclick="goEditQuiz()">
+        <div class="quiz-card-icon">✏️</div>
+        <div>
+          <div class="quiz-card-title">Edit my answers</div>
+          <div class="quiz-card-sub">Go back and change any of your quiz answers — your profile updates automatically.</div>
+        </div>
+        <div class="quiz-card-arrow">→</div>
+      </div>
+      <div class="quiz-card" onclick="confirmRedoQuiz()">
+        <div class="quiz-card-icon">🔄</div>
+        <div>
+          <div class="quiz-card-title">Redo from scratch</div>
+          <div class="quiz-card-sub">Start the quiz fresh. Quiz-seeded cards will be cleared. Anything you added manually stays.</div>
+        </div>
+        <div class="quiz-card-arrow">→</div>
+      </div>
+    </div>
+  </div>
+</div><!-- /mainApp -->
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  SHARED STATE
+// ═══════════════════════════════════════════════════════
+const ob = { name:'', gender:'', currentScreen:0 };
+let isLight = true;
+
+// Profile data — seeded from onboarding
+const profile = { wins:[], gratitude:[], excited:[] };
+let nextId = 1;
+
+// Deck
+const DECK_BASE = [
+  {cat:'Grateful for',icon:'🌸',text:'Right now the sun is rising somewhere over the ocean. You exist in the same world where that happens.',sub:'The beauty of this planet ✦'},
+  {cat:'Grateful for',icon:'☕',text:'That first sip of coffee — the warmth, the smell, the quiet moment before the day starts. <em>That\'s yours every single day.</em>',sub:'Small daily magic ✦'},
+  {cat:'Grateful for',icon:'🤍',text:'There are people in your life who would answer if you called right now. <em>Not everyone has that.</em>',sub:'Your people ✦'},
+  {cat:'Grateful for',icon:'🛌',text:'You have a bed to sleep in tonight. A safe place. That is not small — <em>that is everything.</em>',sub:'Your daily life ✦'},
+  {cat:'Proud of',icon:'💪',text:'You have survived 100% of your hardest days. <em>Every single one.</em> That\'s not luck — that\'s you.',sub:'Your story ✦'},
+  {cat:'Proud of',icon:'🌱',text:'You are not the same person you were 5 years ago. You grew. You healed. You kept going. <em>That takes something.</em>',sub:'How you\'ve changed ✦'},
+  {cat:'Proud of',icon:'🔥',text:'There is a version of you that your past self would look at and feel so, so proud of. <em>You became someone.</em>',sub:'Your growth ✦'},
+  {cat:'Excited about',icon:'🔮',text:'Something is coming in your life that you can\'t fully see yet. <em>And it\'s going to be so good.</em>',sub:'Your future ✦'},
+  {cat:'Excited about',icon:'✈️',text:'There are places you haven\'t been yet. Meals you haven\'t tasted. Moments that haven\'t happened. <em>All of it still ahead.</em>',sub:'What\'s waiting ✦'},
+  {cat:'Excited about',icon:'🌟',text:'The best version of your life is still being written. <em>You\'re not even close to the best chapter yet.</em>',sub:'What\'s coming ✦'},
+  {cat:'Grateful for',icon:'🎈',text:'You are alive. Right now, in this moment. <em>That is the whole miracle.</em>',sub:'Being here ✦'},
+  {cat:'Grateful for',icon:'🎵',text:'Music exists. Someone turned what they felt into sound — and it finds you <em>exactly when you need it.</em>',sub:'The miracle of music ✦'},
+];
+
+let deck = [], deckIdx = 0, savedHits = [];
+let dragging=false, sx=0, cx=0;
+let editSec='', editId=-1;
+let cvSec='', cvIdx=0;
+
+// Explore
+const EXPLORE = {
+  'Resilience':[
+    {text:'She made broken look beautiful and strong look invincible. She walked with the universe on her shoulders and made it look like a pair of wings.',author:'Ariana Dancu'},
+    {text:'You have been assigned this mountain so that you can show others it can be moved.',author:'Mel Robbins'},
+    {text:'Rock bottom became the solid foundation on which I rebuilt my life.',author:'J.K. Rowling'},
+    {text:'The world breaks everyone, and afterward, some are strong at the broken places.',author:'Ernest Hemingway'},
+  ],
+  'Nature':[
+    {text:'Look deep into nature, and then you will understand everything better.',author:'Albert Einstein'},
+    {text:'The earth has music for those who listen.',author:'William Shakespeare'},
+    {text:'In every walk with nature, one receives far more than one seeks.',author:'John Muir'},
+    {text:'The ocean stirs the heart, inspires the imagination and brings eternal joy to the soul.',author:'Wyland'},
+  ],
+  'Love':[
+    {text:'The best thing to hold onto in life is each other.',author:'Audrey Hepburn'},
+    {text:'Being deeply loved by someone gives you strength, while loving someone deeply gives you courage.',author:'Lao Tzu'},
+    {text:'You are my sun, my moon, and all my stars.',author:'E.E. Cummings'},
+    {text:'Love is not what you say. Love is what you do.',author:'Unknown'},
+  ],
+  'Growth':[
+    {text:'You don\'t have to be great to start, but you have to start to be great.',author:'Zig Ziglar'},
+    {text:'What you are is what you have been. What you\'ll be is what you do now.',author:'Buddha'},
+    {text:'The only person you should try to be better than is the person you were yesterday.',author:'Unknown'},
+    {text:'Growth is painful. Change is painful. But nothing is as painful as staying somewhere you don\'t belong.',author:'Mandy Hale'},
+  ],
+  'Existence':[
+    {text:'The fact that you\'re alive is a miracle. The fact that you can read these words is a miracle. Start there.',author:'Unknown'},
+    {text:'You are not a drop in the ocean. You are the entire ocean in a drop.',author:'Rumi'},
+    {text:'The privilege of a lifetime is to become who you truly are.',author:'Carl Jung'},
+    {text:'You are a cosmic accident of stardust and electricity, and somehow you are here.',author:'Unknown'},
+  ],
+  'Hope':[
+    {text:'Even the darkest night will end and the sun will rise.',author:'Victor Hugo'},
+    {text:'Hope is being able to see that there is light despite all of the darkness.',author:'Desmond Tutu'},
+    {text:'Once you choose hope, anything is possible.',author:'Christopher Reeve'},
+    {text:'Everything will be okay in the end. If it\'s not okay, it\'s not the end.',author:'John Lennon'},
+  ],
+  'Solitude':[
+    {text:'Alone time is when I distance myself from the voices of the world so I can hear my own.',author:'Oprah Winfrey'},
+    {text:'The greatest thing in the world is to know how to belong to oneself.',author:'Michel de Montaigne'},
+    {text:'I restore myself when I\'m alone.',author:'Marilyn Monroe'},
+    {text:'You cannot be lonely if you like the person you\'re alone with.',author:'Wayne Dyer'},
+  ],
+};
+const savedExplore = new Set();
+let currentGenre = 'Resilience';
+
+// ═══════════════════════════════════════════════════════
+//  BACKGROUND + MODE
+// ═══════════════════════════════════════════════════════
+function setupSpace(){
+  const el=document.getElementById('space');
+  for(let i=0;i<200;i++){const s=document.createElement('div');s.className='star';const sz=Math.random()*2.2+.4,b=Math.random();s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--dur:${Math.random()*5+2}s;--op:${b>.92?1:b>.75?.6:.22};animation-delay:${Math.random()*7}s;`;el.appendChild(s);}
+  for(let i=0;i<16;i++){const s=document.createElement('div');s.className='star';const sz=Math.random()*1.2+2.2;s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--dur:${Math.random()*2.5+1.5}s;--op:1;animation-delay:${Math.random()*4}s;box-shadow:0 0 ${sz*4}px rgba(255,255,255,.85);`;el.appendChild(s);}
+  for(let i=0;i<3;i++){const s=document.createElement('div');s.className='shoot';s.style.cssText=`left:${Math.random()*60}%;top:${Math.random()*35}%;width:${Math.random()*70+50}px;--dur:${Math.random()*5+7}s;animation-delay:${Math.random()*12}s;`;el.appendChild(s);}
+  // clouds for light mode
+  const shapes=[
+    `<svg width="220" height="80" viewBox="0 0 220 80" fill="none"><ellipse cx="110" cy="55" rx="100" ry="28" fill="white" fill-opacity=".9"/><ellipse cx="75" cy="45" rx="55" ry="38" fill="white" fill-opacity=".9"/><ellipse cx="145" cy="48" rx="48" ry="34" fill="white" fill-opacity=".9"/><ellipse cx="110" cy="42" rx="40" ry="30" fill="white" fill-opacity=".95"/></svg>`,
+    `<svg width="160" height="60" viewBox="0 0 160 60" fill="none"><ellipse cx="80" cy="42" rx="72" ry="20" fill="white" fill-opacity=".85"/><ellipse cx="55" cy="34" rx="38" ry="28" fill="white" fill-opacity=".85"/><ellipse cx="108" cy="36" rx="35" ry="25" fill="white" fill-opacity=".85"/><ellipse cx="80" cy="30" rx="28" ry="22" fill="white" fill-opacity=".9"/></svg>`,
+    `<svg width="280" height="90" viewBox="0 0 280 90" fill="none"><ellipse cx="140" cy="65" rx="128" ry="28" fill="white" fill-opacity=".88"/><ellipse cx="90" cy="52" rx="65" ry="44" fill="white" fill-opacity=".88"/><ellipse cx="195" cy="55" rx="58" ry="38" fill="white" fill-opacity=".88"/><ellipse cx="140" cy="48" rx="50" ry="36" fill="white" fill-opacity=".92"/></svg>`,
+  ];
+  [{top:'7%',dur:'28s',delay:'0s',sc:1},{top:'17%',dur:'40s',delay:'9s',sc:.72},{top:'29%',dur:'34s',delay:'16s',sc:1.2},{top:'5%',dur:'46s',delay:'22s',sc:.85},{top:'21%',dur:'31s',delay:'4s',sc:.93}].forEach((c,i)=>{
+    const d=document.createElement('div');d.className='cloud-svg';
+    d.style.cssText=`top:${c.top};--dur:${c.dur};animation-delay:-${c.delay};transform:scale(${c.sc});`;
+    d.innerHTML=shapes[i%shapes.length];el.appendChild(d);
+  });
+}
+
+function toggleMode(){
+  isLight=!isLight;
+  document.body.classList.toggle('light',isLight);
+  document.getElementById('modeBtn').textContent=isLight?'🌙 Dark':'☀️ Light';
+}
+
+// ═══════════════════════════════════════════════════════
+//  ONBOARDING
+// ═══════════════════════════════════════════════════════
+function obGoTo(n){
+  document.getElementById('ob-'+ob.currentScreen).classList.remove('active');
+  ob.currentScreen=n;
+  document.getElementById('ob-'+n).classList.add('active');
+  const prog=document.getElementById('obProg');
+  const fill=document.getElementById('obProgFill');
+  if(n===0||n===8){prog.style.display='none';}
+  else{prog.style.display='block';fill.style.width=(n/7*100)+'%';}
+  document.getElementById('obCard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function setupObDots(){
+  for(let i=1;i<=7;i++){
+    const el=document.getElementById('dots-'+i);if(!el)continue;
+    el.innerHTML='';
+    for(let j=1;j<=7;j++){const d=document.createElement('div');d.className='dot'+(j===i?' active':'');d.onclick=()=>obGoTo(j);el.appendChild(d);}
+  }
+}
+function selectGender(btn,val){document.querySelectorAll('#ob-0 .choice-btn').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');ob.gender=val;}
+function startJourney(){
+  const name=document.getElementById('userName').value.trim();
+  if(!name){document.getElementById('userName').focus();return;}
+  ob.name=name;
+  document.getElementById('s1h').innerHTML='What makes <em>'+name+'</em> feel deeply?';
+  obGoTo(1);spawnSparkles();
+}
+function pick(btn,id){document.getElementById(id).querySelectorAll('.choice-btn').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');mini(btn);}
+function pickMulti(btn,id,max){const sel=document.getElementById(id).querySelectorAll('.selected');if(btn.classList.contains('selected')){btn.classList.remove('selected');}else if(sel.length<max){btn.classList.add('selected');mini(btn);}}
+function pickScale(btn,id){btn.closest('.emoji-scale').querySelectorAll('.scale-btn').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');mini(btn);}
+function toggleTag(el){el.classList.toggle('selected');if(el.classList.contains('selected'))mini(el);}
+function toggleCheck(item){item.classList.toggle('checked');if(item.classList.contains('checked'))mini(item);}
+
+function finishOnboarding(){
+  const name=ob.name||'You';
+  // Collect answers
+  const getTags=id=>[...document.querySelectorAll('#'+id+' .tag.selected')].map(t=>t.textContent.trim());
+  const getChecked=id=>[...document.querySelectorAll('#'+id+' .check-item.checked')].map(el=>el.textContent.replace('✓','').trim());
+  const getBtns=id=>[...document.querySelectorAll('#'+id+' .choice-btn.selected')].map(b=>b.textContent.trim());
+  const getOne=id=>{const el=document.querySelector('#'+id+' .choice-btn.selected,#'+id+' .scale-btn.selected');return el?el.textContent.trim():null;};
+  const data={
+    senses:getBtns('s1q1'),recharge:getBtns('s1q2'),movesMe:getTags('s1q3'),loveLanguage:getBtns('s1q4'),
+    food:getBtns('s2q1'),season:getBtns('s2q2'),music:getTags('s2q3'),animal:getBtns('s2q4'),pleasures:getTags('s2q5'),
+    circle:getTags('s3q1'),peopleValues:getBtns('s3q2'),memories:getTags('s3q3'),howPeople:getTags('s3q4'),
+    proud:getTags('s4q1'),resilience:getBtns('s4q2'),growth:getTags('s4q3'),
+    has:getChecked('s5q1'),surroundings:getTags('s5q2'),
+    wants:getBtns('s6q1'),bucket:getTags('s6q2'),excitement:getOne('s6q3'),
+    bigPick:getTags('s7q1')
+  };
+
+  // Store for profile tab
+  ob.data = data;
+
+  // Seed profile cards from answers
+  if(data.proud.length) data.proud.forEach(p=>profile.wins.push({id:nextId++,text:p,fromQuiz:true}));
+  if(data.resilience.length) data.resilience.forEach(r=>profile.wins.push({id:nextId++,text:r,fromQuiz:true}));
+  if(data.growth.length) data.growth.forEach(g=>profile.wins.push({id:nextId++,text:g,fromQuiz:true}));
+  if(data.has.length) data.has.forEach(h=>profile.gratitude.push({id:nextId++,text:'I have: '+h,fromQuiz:true}));
+  if(data.pleasures.length) data.pleasures.forEach(p=>profile.gratitude.push({id:nextId++,text:'I love: '+p,fromQuiz:true}));
+  if(data.bigPick.length) data.bigPick.slice(0,8).forEach(b=>profile.gratitude.push({id:nextId++,text:'I\'m grateful for: '+b,fromQuiz:true}));
+  if(data.bucket.length) data.bucket.forEach(b=>profile.excited.push({id:nextId++,text:b,fromQuiz:true}));
+  if(data.wants.length) data.wants.forEach(w=>profile.excited.push({id:nextId++,text:'Working toward: '+w.replace(/^./,''),fromQuiz:true}));
+
+  // Build summary
+  const tags=arr=>arr.map(t=>'<span class="ptag">'+t+'</span>').join('');
+  const row=(l,v)=>v?'<p style="font-size:12px;color:rgba(255,255,255,.5);margin-bottom:5px"><b style="color:rgba(255,255,255,.7)">'+l+':</b> '+v+'</p>':'';
+  const block=(icon,title,c)=>'<div class="psec"><h3>'+icon+' '+title+'</h3>'+c+'</div>';
+  const sub=(l,a)=>a.length?'<p style="font-size:10px;color:rgba(255,255,255,.4);margin:6px 0 4px">'+l+'</p>'+tags(a):'';
+  let html='';
+  if(data.senses.length||data.recharge.length||data.movesMe.length)html+=block('✦','How '+name+' Is Wired',sub('Senses:',data.senses)+sub('Recharges through:',data.recharge)+sub('Moved by:',data.movesMe)+sub('Love language:',data.loveLanguage));
+  if(data.food.length||data.season.length||data.music.length||data.pleasures.length)html+=block('🎈',name+"'s Favourites",sub('Comfort food:',data.food)+sub('Season:',data.season)+sub('Music:',data.music)+sub('Small pleasures:',data.pleasures));
+  if(data.circle.length||data.memories.length)html+=block('💫',name+"'s People",sub('Circle:',data.circle)+sub('Best shared moments:',data.memories)+sub('Grateful that people:',data.howPeople));
+  if(data.proud.length||data.resilience.length)html+=block('🔥',name+"'s Story",sub('Proud of:',data.proud)+sub(name+' knows:',data.resilience)+sub('How '+name+' has grown:',data.growth));
+  if(data.has.length)html+=block('🌟','Daily Life',sub(name+' has:',data.has)+sub('Grateful for location:',data.surroundings));
+  if(data.wants.length||data.bucket.length)html+=block('🔮','Future',sub('Working toward:',data.wants)+row('Excitement level',data.excitement)+sub("Can't wait to:",data.bucket));
+  if(data.bigPick.length)html+=block('✨','Gratitude Universe — '+data.bigPick.length+' things',tags(data.bigPick));
+  if(!html)html='<div class="psec"><p style="font-size:13px;color:var(--subtext);text-align:center">Go back and fill in your answers! 🎈</p></div>';
+
+  document.getElementById('obSummaryTitle').innerHTML=name+"'s <em>Float</em> is ready ✦";
+  document.getElementById('obSummarySubtitle').textContent='Here\'s what we know about you, '+name+'. Your daily deck is personalised from this.';
+  document.getElementById('obSummaryContent').innerHTML=html;
+  obGoTo(8);spawnSparkles();setTimeout(spawnSparkles,600);
+  earnXP(50);
+}
+
+function launchApp(){
+  // Transition
+  document.getElementById('onboarding').style.display='none';
+  const app=document.getElementById('mainApp');
+  app.style.display='block';
+  app.classList.add('fade-up');
+  initApp();
+}
+
+// ═══════════════════════════════════════════════════════
+//  MAIN APP INIT
+// ═══════════════════════════════════════════════════════
+function initApp(){
+  const name=ob.name||'You';
+  const h=new Date().getHours();
+  document.getElementById('appGreeting').textContent=(h<12?'Good morning':h<17?'Good afternoon':'Good evening')+', '+name+' ✦';
+  document.getElementById('appDate').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  document.getElementById('doneName').textContent=name;
+  // build deck
+  deck=[...DECK_BASE].sort(()=>Math.random()-.5).slice(0,10);
+  deckIdx=0;
+  renderDeckCard();setupSwipe();
+  renderAllSections();
+  renderProfileInsights();
+  buildGenreTabs();renderExplore();
+  initFriends();
+  setTimeout(pushMyData, 800);
+  // Enter key for textareas
+  ['wins','gratitude','excited'].forEach(s=>{
+    document.getElementById('inp-'+s).addEventListener('keydown',e=>{
+      if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addCard(s);}
+    });
+  });
+  // overlay close on backdrop
+  document.getElementById('cvOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('cvOverlay'))closeCV();});
+  document.getElementById('editOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('editOverlay'))closeEdit();});
+  document.getElementById('skipOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('skipOverlay'))closeOverlay('skipOverlay');});
+  document.getElementById('redoOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('redoOverlay'))closeOverlay('redoOverlay');});
+}
+
+// ═══════════════════════════════════════════════════════
+//  PROFILE INSIGHTS
+// ═══════════════════════════════════════════════════════
+function renderProfileInsights(){
+  const d = ob.data;
+  const name = ob.name || 'You';
+  const el = document.getElementById('profileInsights');
+  if(!d){el.innerHTML='<div style="text-align:center;padding:40px;color:var(--subtext);font-style:italic;">Complete the quiz to see your profile ✦</div>';return;}
+
+  // ── Derive personality type from answers ──
+  const solo = d.recharge.some(r=>r.includes('Alone'));
+  const social = d.recharge.some(r=>r.includes('People'));
+  const nature = d.recharge.some(r=>r.includes('Nature'));
+  const creative = d.recharge.some(r=>r.includes('Creat'));
+  const mover = d.recharge.some(r=>r.includes('Moving'));
+
+  // normalise multi-select fields that were previously single
+  const foodArr = Array.isArray(d.food) ? d.food : (d.food?[d.food]:[]);
+  const seasonArr = Array.isArray(d.season) ? d.season : (d.season?[d.season]:[]);
+  const animalArr = Array.isArray(d.animal) ? d.animal : (d.animal?[d.animal]:[]);
+  const wantsArr = Array.isArray(d.wants) ? d.wants : (d.wants?[d.wants]:[]);
+
+  // dominant recharge
+  let type = '', typeDesc = '';
+  if(solo && !social){type='The Quiet One';typeDesc='You recharge in your own company. Solitude isn\'t loneliness for you — it\'s where you come back to yourself.';}
+  else if(social && !solo){type='The Connector';typeDesc='People are your fuel. You come alive around others and love deeply through connection.';}
+  else if(nature){type='The Grounded One';typeDesc='You find peace in the world outside. Nature resets you in a way nothing else quite can.';}
+  else if(creative){type='The Maker';typeDesc='You process the world by creating things. Making something is how you make sense of everything.';}
+  else if(mover){type='The Embodied One';typeDesc='You live in your body. Movement is medicine — you think clearer, feel better, just by moving.';}
+  else{type='The Balanced One';typeDesc='You draw from many wells. Flexibility and self-awareness are your quiet superpowers.';}
+
+  // ── Sense breakdown for radar-style chart ──
+  const senseMap = {
+    'What it looked like':['Visual','👁️'],
+    'What you heard':['Auditory','🎵'],
+    'How it felt physically':['Kinesthetic','🤍'],
+    'The smell':['Olfactory','🌸'],
+    'The taste':['Taste','😋'],
+    'Just a feeling':['Emotional','💫'],
+  };
+  const activeSenses = d.senses.map(s=>{
+    for(const[k,v] of Object.entries(senseMap)) if(s.includes(k.substring(0,8))) return v;
+    return null;
+  }).filter(Boolean);
+  // match more loosely
+  const senseEntries = Object.entries(senseMap).map(([k,v])=>({label:v[0],icon:v[1],active:d.senses.some(s=>s.includes(k.substring(0,10)))}));
+
+  // ── Love language scores ──
+  const llMap = {
+    'Being told':['Words of Affirmation','💬'],
+    'Quality time':['Quality Time','⏱️'],
+    'Physical':['Touch','🤗'],
+    'Acts of service':['Acts of Service','🛠️'],
+    'Thoughtful':['Gift Giving','🎁'],
+    'Being truly':['Being Seen','👁️'],
+  };
+  const llScores = Object.entries(llMap).map(([k,v])=>({label:v[0],icon:v[1],active:d.loveLanguage.some(l=>l.includes(k))}));
+
+  // ── What moves you cloud ──
+  const movesCloud = d.movesMe.length ? d.movesMe.map(m=>`<span class="ins-tag">${m}</span>`).join('') : '<span style="color:var(--subtext);font-style:italic;font-size:12px">Not answered</span>';
+
+  // ── Excitement level ──
+  const exciteLevels = ['Not much','A little','Getting there','Pretty excited','SO excited'];
+  const exciteIdx = d.excitement ? exciteLevels.findIndex(e=>d.excitement.includes(e.split(' ')[0])) : -1;
+  const excitePct = exciteIdx>=0 ? Math.round((exciteIdx+1)/5*100) : 0;
+
+  // ── Season personality ──
+  const seasonInsights = {
+    '🌸Spring':'You\'re drawn to renewal and fresh starts.',
+    '☀️Summer':'You love warmth, energy, and being alive.',
+    '🍂Autumn':'You\'re a soul who finds beauty in change.',
+    '❄️Winter':'You crave stillness, depth, and reflection.',
+  };
+  const seasonText = d.season ? (Object.entries(seasonInsights).find(([k])=>d.season.includes(k.replace(/^./,'').split('').slice(0,4).join('')))||['',''])[1] || 'A person of all seasons.' : '';
+
+  // ── Values bar chart ──
+  const valueIcons = {'🛡️Loyalty':'🛡️','😂Humour':'😂','🤍Kindness':'🤍','💬Honesty':'💬','🧠Intelligence':'🧠','🌺Warmth':'🌺','✨Acceptance':'✨','💪Strength':'💪'};
+  const selectedValues = d.peopleValues;
+
+  // ── Build HTML ──
+  let html = '';
+
+  // HERO personality card
+  html += `
+  <div class="ins-hero">
+    <div class="ins-hero-label">Your personality type</div>
+    <div class="ins-hero-type">${type}</div>
+    <div class="ins-hero-desc">${typeDesc}</div>
+    <div class="ins-hero-glow"></div>
+  </div>`;
+
+  // How you sense the world
+  html += `<div class="ins-block">
+    <div class="ins-block-title">How you experience the world</div>
+    <div class="ins-block-sub">The senses you remember most</div>
+    <div class="ins-sense-grid">`;
+  senseEntries.forEach(s=>{
+    html += `<div class="ins-sense-dot ${s.active?'active':''}">
+      <div class="ins-sense-icon">${s.icon}</div>
+      <div class="ins-sense-label">${s.label}</div>
+    </div>`;
+  });
+  html += `</div></div>`;
+
+  // Recharge bar chart
+  if(d.recharge.length){
+    const rechargeIcons={'Alone time':'🌙','People I love':'👯','Nature':'🌿','Creating something':'🎨','Rest & sleep':'💤','Music':'🎧','Comfort food':'🍕','Moving my body':'🏃'};
+    html += `<div class="ins-block">
+      <div class="ins-block-title">How you recharge</div>
+      <div class="ins-block-sub">Your energy sources</div>
+      <div class="ins-bars">`;
+    const allRecharge = Object.keys(rechargeIcons);
+    allRecharge.forEach(r=>{
+      const active = d.recharge.some(dr=>dr.includes(r.split(' ')[0]));
+      const icon = rechargeIcons[r]||'✦';
+      html += `<div class="ins-bar-row">
+        <div class="ins-bar-label">${icon} ${r}</div>
+        <div class="ins-bar-track"><div class="ins-bar-fill${active?' active':''}" style="width:${active?'100':'12'}%"></div></div>
+      </div>`;
+    });
+    html += `</div></div>`;
+  }
+
+  // Love language hexagons (pill grid)
+  html += `<div class="ins-block">
+    <div class="ins-block-title">How you feel loved</div>
+    <div class="ins-block-sub">Your love language</div>
+    <div class="ins-ll-grid">`;
+  llScores.forEach(ll=>{
+    html += `<div class="ins-ll-pill ${ll.active?'active':''}">${ll.icon} ${ll.label}</div>`;
+  });
+  html += `</div></div>`;
+
+  // What moves you
+  if(d.movesMe.length){
+    html += `<div class="ins-block">
+      <div class="ins-block-title">What moves you</div>
+      <div class="ins-block-sub">Content that hits you emotionally</div>
+      <div class="ins-tag-cloud">${movesCloud}</div>
+    </div>`;
+  }
+
+  // Excitement meter
+  if(exciteIdx>=0){
+    html += `<div class="ins-block">
+      <div class="ins-block-title">Excitement about your future</div>
+      <div class="ins-block-sub">${['Not much right now','Building slowly','Getting there','Pretty excited','SO excited — this is your era'][exciteIdx]}</div>
+      <div class="ins-excitement-track">
+        <div class="ins-excitement-fill" style="width:${excitePct}%">
+          <div class="ins-excitement-dot"></div>
+        </div>
+      </div>
+      <div class="ins-excitement-labels">
+        <span>Not yet</span><span>Building</span><span>Getting there</span><span>Pretty excited</span><span style="color:var(--red-soft)">SO excited 🤩</span>
+      </div>
+    </div>`;
+  }
+
+  // What you value in people
+  if(selectedValues.length){
+    html += `<div class="ins-block">
+      <div class="ins-block-title">What you value most in people</div>
+      <div class="ins-block-sub">The qualities that matter to you</div>
+      <div class="ins-values-grid">`;
+    const allValues = [
+      {k:'Loyalty',icon:'🛡️'},{k:'Humour',icon:'😂'},{k:'Kindness',icon:'🤍'},{k:'Honesty',icon:'💬'},
+      {k:'Intelligence',icon:'🧠'},{k:'Warmth',icon:'🌺'},{k:'Acceptance',icon:'✨'},{k:'Strength',icon:'💪'},
+    ];
+    allValues.forEach(v=>{
+      const active = selectedValues.some(sv=>sv.includes(v.k));
+      html += `<div class="ins-value-tile ${active?'active':''}">
+        <div class="ins-value-icon">${v.icon}</div>
+        <div class="ins-value-label">${v.k}</div>
+        ${active?'<div class="ins-value-check">✦</div>':''}
+      </div>`;
+    });
+    html += `</div></div>`;
+  }
+
+  // Favourite things row
+  if(foodArr.length || seasonArr.length || animalArr.length){
+    html += `<div class="ins-block">
+      <div class="ins-block-title">Your favourites</div>
+      <div class="ins-favs-row">
+        ${foodArr.length?`<div class="ins-fav"><div class="ins-fav-icon">🍽️</div><div class="ins-fav-label">Comfort food</div><div class="ins-fav-val">${foodArr.map(f=>f.replace(/^[^\w]*/,'')).join(', ')}</div></div>`:''}
+        ${seasonArr.length?`<div class="ins-fav"><div class="ins-fav-icon">📅</div><div class="ins-fav-label">Season</div><div class="ins-fav-val">${seasonArr.map(s=>s.replace(/^./,'')).join(', ')}</div></div>`:''}
+        ${animalArr.length?`<div class="ins-fav"><div class="ins-fav-icon">🐾</div><div class="ins-fav-label">Animal</div><div class="ins-fav-val">${animalArr.map(a=>a.replace(/^[^\w]*/,'')).join(', ')}</div></div>`:''}
+      </div>
+    </div>`;
+  }
+
+  // Gratitude universe bubble chart
+  if(d.bigPick.length){
+    html += `<div class="ins-block">
+      <div class="ins-block-title">Your gratitude universe</div>
+      <div class="ins-block-sub">${d.bigPick.length} things that fill your heart</div>
+      <div class="ins-tag-cloud ins-big-cloud">`;
+    d.bigPick.forEach((t,i)=>{
+      const sizes=['ins-tag-sm','ins-tag-md','ins-tag-lg'];
+      const sz = sizes[i%3];
+      html+=`<span class="ins-tag ${sz}">${t}</span>`;
+    });
+    html+=`</div></div>`;
+  }
+
+  // Working toward
+  if(wantsArr.length){
+    html += `<div class="ins-block ins-block-highlight">
+      <div class="ins-block-title">Right now, you're working toward</div>
+      <div class="ins-big-want">${wantsArr.map(w=>w.replace(/^./,'')).join(' · ')}</div>
+    </div>`;
+  }
+
+  // Float ID
+  html += `<div class="ins-block" style="text-align:center">
+    <div class="ins-block-title">Your Float ID</div>
+    <div class="ins-block-sub">Share this with friends so they can add you</div>
+    <div style="font-size:24px;font-weight:800;color:var(--red-soft);letter-spacing:3px;margin:6px 0 10px" id="insFloatId">${myIdentity.id||'—'}</div>
+    <button onclick="copyFloatId();document.getElementById('insFloatId').textContent='Copied! 🎈';setTimeout(()=>document.getElementById('insFloatId').textContent=myIdentity.id,2000)" style="background:linear-gradient(135deg,var(--red),#B02035);color:white;border:none;border-radius:99px;padding:8px 20px;font-family:'Nunito',sans-serif;font-size:12px;font-weight:800;cursor:pointer;">Copy ID</button>
+  </div>`;
+
+  el.innerHTML = html;
+
+  // Animate bars in after render
+  requestAnimationFrame(()=>{
+    document.querySelectorAll('.ins-bar-fill.active').forEach((b,i)=>{
+      b.style.width='0%';
+      setTimeout(()=>{b.style.width='100%';},100+i*60);
+    });
+    document.querySelectorAll('.ins-excitement-fill').forEach(b=>{
+      const w=b.style.width;b.style.width='0%';
+      setTimeout(()=>{b.style.width=w;},200);
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  DECK
+// ═══════════════════════════════════════════════════════
+function renderDeckCard(){
+  if(deckIdx>=deck.length){showDeckDone();return;}
+  const c=deck[deckIdx];
+  document.getElementById('fcIcon').textContent=c.icon;
+  document.getElementById('fcCat').textContent=c.cat;
+  document.getElementById('fcText').innerHTML=c.text;
+  document.getElementById('fcSub').textContent=c.sub;
+  document.getElementById('progFill').style.width=(deckIdx/deck.length*100)+'%';
+  document.getElementById('progTxt').textContent=(deckIdx+1)+' / '+deck.length;
+  const fc=document.getElementById('fc');
+  fc.classList.remove('c-enter');void fc.offsetWidth;fc.classList.add('c-enter');
+  fc.style.transform='';fc.style.opacity='';
+  document.querySelector('.swipe-yes').style.opacity=0;
+  document.querySelector('.swipe-no').style.opacity=0;
+}
+function hitCard(){if(deckIdx>=deck.length)return;savedHits.push(deck[deckIdx]);document.getElementById('hitBtn').classList.add('flash');setTimeout(()=>document.getElementById('hitBtn').classList.remove('flash'),350);earnXP(10);spawnSparkles();animSwipe('right');}
+function skipCard(){if(deckIdx>=deck.length)return;animSwipe('left');}
+function animSwipe(dir){const fc=document.getElementById('fc');fc.classList.add(dir==='right'?'sw-right':'sw-left');setTimeout(()=>{fc.classList.remove('sw-right','sw-left');deckIdx++;renderDeckCard();},360);}
+function showDeckDone(){document.getElementById('cardStack').style.display='none';document.getElementById('deckActions').style.display='none';document.querySelector('.prog-row').style.opacity='.3';document.getElementById('deckDone').style.display='flex';spawnSparkles();setTimeout(spawnSparkles,500);}
+function replayDeck(){deck=[...DECK_BASE].sort(()=>Math.random()-.5).slice(0,10);deckIdx=0;document.getElementById('deckDone').style.display='none';document.getElementById('cardStack').style.display='block';document.getElementById('deckActions').style.display='flex';document.querySelector('.prog-row').style.opacity='1';renderDeckCard();}
+function setupSwipe(){
+  const fc=document.getElementById('fc');
+  const yes=document.querySelector('.swipe-yes'),no=document.querySelector('.swipe-no');
+  const onS=e=>{if(deckIdx>=deck.length)return;dragging=true;sx=e.type.includes('touch')?e.touches[0].clientX:e.clientX;cx=sx;fc.style.transition='none';};
+  const onM=e=>{if(!dragging)return;const x=e.type.includes('touch')?e.touches[0].clientX:e.clientX;const d=x-sx;fc.style.transform=`translateX(${d}px) rotate(${d*.07}deg)`;const p=Math.min(Math.abs(d)/100,1);if(d>0){yes.style.opacity=p;no.style.opacity=0;}else{no.style.opacity=p;yes.style.opacity=0;}cx=x;};
+  const onE=()=>{if(!dragging)return;dragging=false;fc.style.transition='';const d=cx-sx;if(d>80)hitCard();else if(d<-80)skipCard();else{fc.style.transform='';yes.style.opacity=0;no.style.opacity=0;}};
+  fc.addEventListener('mousedown',onS);fc.addEventListener('touchstart',onS,{passive:true});
+  window.addEventListener('mousemove',onM);window.addEventListener('touchmove',onM,{passive:true});
+  window.addEventListener('mouseup',onE);window.addEventListener('touchend',onE);
+}
+
+// ═══════════════════════════════════════════════════════
+//  MAIN TABS
+// ═══════════════════════════════════════════════════════
+function switchTab(tab){
+  document.querySelectorAll('.top-tab').forEach((b,i)=>b.classList.toggle('active',['deck','profile','explore','saved','friends','quiz'][i]===tab));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+tab).classList.add('active');
+  if(tab==='saved')renderSaved();
+  if(tab==='friends'){syncFriends();renderFriendsView();}
+}
+
+// ═══════════════════════════════════════════════════════
+//  PROFILE SECTIONS
+// ═══════════════════════════════════════════════════════
+function switchProfileTab(sec){
+  document.querySelectorAll('.ptab').forEach((b,i)=>b.classList.toggle('active',['insights','wins','gratitude','excited'][i]===sec));
+  document.querySelectorAll('.section-view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('sec-'+sec).classList.add('active');
+}
+function switchSec(sec){switchProfileTab(sec);}// legacy alias
+function escH(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function renderSection(sec){
+  const cards=profile[sec];
+  document.getElementById('meta-'+sec).textContent=cards.length+' card'+(cards.length!==1?'s':'');
+  const el=document.getElementById('cards-'+sec);
+  if(!cards.length){el.innerHTML='<div class="pcards-empty">Nothing yet — add your first card above ✦</div>';return;}
+  el.innerHTML=cards.map((c,i)=>`
+    <div class="pcard" onclick="openCV('${sec}',${i})">
+      <div class="pcard-text">${escH(c.text)}</div>
+      <div class="pcard-actions">
+        <button class="pcard-btn" onclick="event.stopPropagation();startEdit('${sec}',${c.id})" title="Edit">✏️</button>
+        <button class="pcard-btn del" onclick="event.stopPropagation();deleteCard('${sec}',${c.id})" title="Delete">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+function renderAllSections(){['wins','gratitude','excited'].forEach(renderSection);}
+function addCard(sec){const ta=document.getElementById('inp-'+sec);const text=ta.value.trim();if(!text)return;profile[sec].push({id:nextId++,text});ta.value='';renderSection(sec);spawnSparkles();earnXP(5);}
+function deleteCard(sec,id){if(!confirm('Delete this card?'))return;profile[sec]=profile[sec].filter(c=>c.id!==id);renderSection(sec);}
+function shuffleSec(sec){profile[sec].sort(()=>Math.random()-.5);const el=document.getElementById('cards-'+sec);el.style.animation='none';void el.offsetWidth;el.style.animation='cEnter .3s ease both';setTimeout(()=>{el.style.animation='';renderSection(sec);},180);}
+
+// ═══════════════════════════════════════════════════════
+//  CARD VIEW
+// ═══════════════════════════════════════════════════════
+function openCV(sec,idx=0){cvSec=sec;cvIdx=idx;renderCV();document.getElementById('cvOverlay').classList.add('open');}
+function closeCV(){document.getElementById('cvOverlay').classList.remove('open');}
+function renderCV(){const cards=profile[cvSec];if(!cards||!cards.length)return;cvIdx=((cvIdx%cards.length)+cards.length)%cards.length;const c=cards[cvIdx];const labels={wins:'🏆 My Wins',gratitude:'🌸 Gratitude',excited:'🔮 Excited For'};document.getElementById('cfCat').textContent=labels[cvSec];document.getElementById('cfText').textContent=c.text;document.getElementById('cfPos').textContent=(cvIdx+1)+' / '+cards.length;}
+function cvNav(d){cvIdx+=d;const cf=document.getElementById('cardFull');cf.classList.remove('c-enter');void cf.offsetWidth;cf.classList.add('c-enter');renderCV();}
+
+// ═══════════════════════════════════════════════════════
+//  EDIT
+// ═══════════════════════════════════════════════════════
+function startEdit(sec,id){editSec=sec;editId=id;const card=profile[sec].find(c=>c.id===id);if(!card)return;document.getElementById('editTA').value=card.text;document.getElementById('editOverlay').classList.add('open');setTimeout(()=>document.getElementById('editTA').focus(),80);}
+function closeEdit(){document.getElementById('editOverlay').classList.remove('open');}
+function saveEdit(){const text=document.getElementById('editTA').value.trim();if(!text)return;const card=profile[editSec].find(c=>c.id===editId);if(card){card.text=text;renderSection(editSec);}closeEdit();spawnSparkles();}
+
+// ═══════════════════════════════════════════════════════
+//  EXPLORE
+// ═══════════════════════════════════════════════════════
+function buildGenreTabs(){document.getElementById('genreTabs').innerHTML=Object.keys(EXPLORE).map(g=>`<button class="gtab${g===currentGenre?' active':''}" onclick="switchGenre('${g}')">${g}</button>`).join('');}
+function switchGenre(g){currentGenre=g;buildGenreTabs();renderExplore();}
+function renderExplore(){
+  const items=EXPLORE[currentGenre]||[];
+  document.getElementById('exploreList').innerHTML=items.map((item,i)=>{
+    const key=currentGenre+'|'+i,done=savedExplore.has(key);
+    return `<div class="ecard"><div class="ecard-genre">✦ ${currentGenre}</div><div class="ecard-text">${escH(item.text)}</div><div class="ecard-footer"><span class="ecard-author">— ${escH(item.author)}</span><button class="btn-save-e${done?' done':''}"${done?' disabled':''} data-key="${key}" data-genre="${currentGenre}" data-idx="${i}">${done?'✦ Saved':'+ Save'}</button></div></div>`;
+  }).join('');
+  document.querySelectorAll('.btn-save-e:not(.done)').forEach(btn=>{btn.onclick=()=>{const{key,genre,idx}=btn.dataset;saveExplore(key,genre,parseInt(idx));};});
+}
+function saveExplore(key,genre,idx){if(savedExplore.has(key))return;savedExplore.add(key);const item=EXPLORE[genre][idx];profile.gratitude.push({id:nextId++,text:item.text+' — '+item.author});renderSection('gratitude');renderExplore();spawnSparkles();}
+
+// ═══════════════════════════════════════════════════════
+//  SAVED
+// ═══════════════════════════════════════════════════════
+function renderSaved(){document.getElementById('savedCount').textContent=savedHits.length+' saved';const el=document.getElementById('savedList');if(!savedHits.length){el.innerHTML='<div class="saved-empty">Cards you mark "This hit" will appear here ✦</div>';return;}el.innerHTML=savedHits.map((c,i)=>`<div class="sh-card" style="animation-delay:${i*.05}s"><div class="sh-cat">${c.icon} ${c.cat}</div><div class="sh-text">${c.text}</div></div>`).join('');}
+
+// ═══════════════════════════════════════════════════════
+//  SPARKLES
+// ═══════════════════════════════════════════════════════
+function spawnSparkles(){
+  const wrap=document.getElementById('onboarding').style.display==='none'?document.querySelector('.app'):document.querySelector('.ob-wrap');
+  for(let i=0;i<10;i++)setTimeout(()=>{const s=document.createElement('div');s.className='sparkle';s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*80}%;font-size:${Math.random()*13+7}px;position:absolute;`;s.textContent=['✦','✧','⭐','🎈','💫'][Math.floor(Math.random()*5)];wrap.appendChild(s);setTimeout(()=>s.remove(),900);},i*55);
+}
+function mini(el){const r=el.getBoundingClientRect(),wrap=document.querySelector('.ob-wrap');const ar=wrap.getBoundingClientRect();const s=document.createElement('div');s.className='sparkle';s.style.cssText=`left:${r.left-ar.left+r.width/2}px;top:${r.top-ar.top}px;font-size:11px;position:absolute;`;s.textContent=['✦','⭐','💫','🎈','✧'][Math.floor(Math.random()*5)];wrap.appendChild(s);setTimeout(()=>s.remove(),800);}
+
+// ═══════════════════════════════════════════════════════
+//  XP + FRIENDS SYSTEM
+// ═══════════════════════════════════════════════════════
+const JSONBIN_KEY = '$2a$10$MT8wXtmScLWPo2uffZjWKufTqUrLnlSI4eoW.6PvUnZKtI.y2.x3W';
+const JSONBIN_BASE = 'https://api.jsonbin.io/v3/b';
+
+const BALLOON_EMOJIS = ['🎈','🎀','💙','💚','💛','🧡','💜','🩷','🤍','🖤'];
+
+// generate or load persistent device identity
+function getOrCreateIdentity(){
+  let id = localStorage.getItem('float_id');
+  if(!id){
+    id = Math.random().toString(36).substr(2,4).toUpperCase() + Math.random().toString(36).substr(2,4).toUpperCase();
+    localStorage.setItem('float_id', id);
+  }
+  let balloon = localStorage.getItem('float_balloon');
+  if(!balloon){
+    balloon = BALLOON_EMOJIS[Math.floor(Math.random()*BALLOON_EMOJIS.length)];
+    localStorage.setItem('float_balloon', balloon);
+  }
+  return {id, balloon};
+}
+
+let myIdentity = {id:'', balloon:'🎈'};
+let myXP = 0;
+let friends = []; // [{id, name, balloon, xp, binId}]
+let myBinId = localStorage.getItem('float_bin_id') || null;
+
+function loadLocal(){
+  myXP = parseInt(localStorage.getItem('float_xp')||'0');
+  try{ friends = JSON.parse(localStorage.getItem('float_friends')||'[]'); }catch(e){ friends=[]; }
+}
+function saveLocal(){
+  localStorage.setItem('float_xp', myXP);
+  localStorage.setItem('float_friends', JSON.stringify(friends));
+}
+
+// ── XP ──
+function earnXP(amount){
+  myXP += amount;
+  saveLocal();
+  showXPToast('+'+amount+' XP 🎈');
+  pushMyData();
+}
+let xpToastTimer;
+function showXPToast(msg){
+  const t = document.getElementById('xpToast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(xpToastTimer);
+  xpToastTimer = setTimeout(()=>t.classList.remove('show'), 2000);
+}
+
+// ── JSONBin: push my data ──
+async function pushMyData(){
+  const name = ob.name || 'Floater';
+  const payload = {
+    floatId: myIdentity.id,
+    name,
+    balloon: myIdentity.balloon,
+    xp: myXP,
+    updatedAt: Date.now()
+  };
+  try{
+    if(myBinId){
+      await fetch(`${JSONBIN_BASE}/${myBinId}`, {
+        method:'PUT',
+        headers:{'Content-Type':'application/json','X-Master-Key':JSONBIN_KEY},
+        body: JSON.stringify(payload)
+      });
+    } else {
+      const res = await fetch(JSONBIN_BASE, {
+        method:'POST',
+        headers:{'Content-Type':'application/json','X-Master-Key':JSONBIN_KEY,'X-Bin-Name':myIdentity.id,'X-Bin-Private':'false'},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      myBinId = data.metadata?.id || data.record?.id || null;
+      if(myBinId) localStorage.setItem('float_bin_id', myBinId);
+    }
+  } catch(e){ console.log('sync error',e); }
+}
+
+// ── JSONBin: fetch a friend by Float ID ──
+async function fetchFloaterByCode(code){
+  try{
+    // search bins for one with name = code
+    const res = await fetch(`${JSONBIN_BASE}?page=1`, {
+      headers:{'X-Master-Key':JSONBIN_KEY}
+    });
+    // JSONBin free tier: search all public bins for matching floatId
+    // Instead, store friend bins by searching recent records
+    // We use a dedicated lookup bin approach:
+    const lookup = await fetch(`${JSONBIN_BASE}`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-Master-Key':JSONBIN_KEY,'X-Bin-Name':'lookup_'+code,'X-Bin-Private':'false'},
+      body: JSON.stringify({search: code})
+    });
+    // Actually use the simpler collection approach below
+    return null;
+  } catch(e){ return null; }
+}
+
+// Better approach: each user has a bin named their Float ID
+// We find it via JSONBin's /b/search or by storing the binId when adding friend
+async function addFriend(){
+  const input = document.getElementById('friendCodeInput');
+  const code = input.value.trim().toUpperCase();
+  if(!code || code.length < 4){ showXPToast('Enter a valid Float ID ✦'); return; }
+  if(code === myIdentity.id){ showXPToast("That's you! 🎈"); return; }
+  if(friends.find(f=>f.id===code)){ showXPToast('Already added ✦'); return; }
+
+  const btn = document.querySelector('.btn-add-friend');
+  btn.textContent = '...';
+
+  // Try to find their bin — search public bins with their Float ID as name
+  try{
+    const res = await fetch(`${JSONBIN_BASE}?page=1&sortBy=createdAt&sortOrder=desc`, {
+      headers:{'X-Master-Key':JSONBIN_KEY,'X-Bin-Meta':'false'}
+    });
+    const bins = await res.json();
+    // bins is array of {id, name, ...}
+    let found = null;
+    if(Array.isArray(bins)){
+      found = bins.find(b=>b.snippetMeta?.name===code || b.name===code);
+    }
+    if(found){
+      const binRes = await fetch(`${JSONBIN_BASE}/${found.id}/latest`, {
+        headers:{'X-Master-Key':JSONBIN_KEY,'X-Bin-Meta':'false'}
+      });
+      const data = await binRes.json();
+      const record = data.record || data;
+      friends.push({id:record.floatId||code, name:record.name||'Floater', balloon:record.balloon||'🎈', xp:record.xp||0, binId:found.id});
+      saveLocal();
+      input.value='';
+      btn.textContent='Add';
+      renderFriendsView();
+      showXPToast(record.name+' added! 🎈');
+    } else {
+      // Fallback: add with placeholder, they'll sync when online
+      friends.push({id:code, name:'Friend', balloon:'🎈', xp:0, binId:null});
+      saveLocal();
+      input.value='';
+      btn.textContent='Add';
+      renderFriendsView();
+      showXPToast('Added! They\'ll sync when active 🎈');
+    }
+  } catch(e){
+    // Offline fallback
+    friends.push({id:code, name:'Friend', balloon:'🎈', xp:0, binId:null});
+    saveLocal();
+    input.value='';
+    btn.textContent='Add';
+    renderFriendsView();
+    showXPToast('Added offline — will sync soon 🎈');
+  }
+}
+
+// ── sync all friends ──
+async function syncFriends(){
+  document.getElementById('friendsList').insertAdjacentHTML('beforeend','<div class="friends-syncing" id="syncMsg">Syncing… ✦</div>');
+  let anyUpdate = false;
+  for(let f of friends){
+    if(!f.binId) continue;
+    try{
+      const res = await fetch(`${JSONBIN_BASE}/${f.binId}/latest`,{headers:{'X-Master-Key':JSONBIN_KEY,'X-Bin-Meta':'false'}});
+      const data = await res.json();
+      const r = data.record || data;
+      if(r.xp !== undefined){ f.xp=r.xp; f.name=r.name||f.name; f.balloon=r.balloon||f.balloon; anyUpdate=true; }
+    } catch(e){}
+  }
+  if(anyUpdate) saveLocal();
+  const msg = document.getElementById('syncMsg');
+  if(msg) msg.remove();
+  renderFriendsView();
+}
+
+// ── render friends view ──
+function renderFriendsView(){
+  document.getElementById('myFloatId').textContent = myIdentity.id;
+
+  // build leaderboard: me + friends sorted by XP
+  const all = [
+    {id:myIdentity.id, name:ob.name||'You', balloon:myIdentity.balloon, xp:myXP, isMe:true},
+    ...friends.map(f=>({...f,isMe:false}))
+  ].sort((a,b)=>b.xp-a.xp);
+
+  const maxXP = Math.max(...all.map(a=>a.xp), 1);
+  const stageH = 270; // px, usable balloon area
+  const minBottom = 10; // % from bottom
+  const maxBottom = 75; // % from bottom
+
+  // render balloons
+  const stage = document.getElementById('balloonStage');
+  stage.innerHTML = '';
+  const total = all.length;
+  all.forEach((p,i)=>{
+    const xPct = total===1 ? 50 : 15 + (i/(total-1))*70;
+    const heightPct = minBottom + (p.xp/maxXP)*(maxBottom-minBottom);
+    const spd = 2.5 + Math.random()*2;
+    const div = document.createElement('div');
+    div.className = 'bplayer'+(p.isMe?' me':'');
+    div.style.cssText = `left:${xPct}%;bottom:${heightPct}%;--bspd:${spd}s;`;
+    div.innerHTML = `
+      <div class="bplayer-balloon">${p.balloon}</div>
+      <div class="bplayer-string"></div>
+      <div class="bplayer-name">${escH(p.name)}</div>
+      <div class="bplayer-xp">${p.xp} XP</div>`;
+    stage.appendChild(div);
+  });
+
+  // render friends list
+  const listEl = document.getElementById('friendsList');
+  const rankEmojis = ['🥇','🥈','🥉','✦','✦','✦','✦','✦','✦','✦'];
+  if(all.length === 1){
+    listEl.innerHTML = '<div class="friends-empty">Add friends with their Float ID to see them float beside you 🎈</div>';
+    return;
+  }
+  listEl.innerHTML = all.map((p,i)=>`
+    <div class="friend-row" style="animation-delay:${i*.07}s">
+      <div class="friend-balloon">${p.balloon}</div>
+      <div class="friend-info">
+        <div class="friend-name">${escH(p.name)}${p.isMe?' <span style="font-size:10px;color:var(--red-soft);font-weight:700">(you)</span>':''}</div>
+        <div class="friend-xp-row">
+          <div class="friend-xp-bar"><div class="friend-xp-fill" style="width:${Math.round(p.xp/maxXP*100)}%"></div></div>
+          <div class="friend-xp-num">${p.xp} XP</div>
+        </div>
+      </div>
+      <div class="friend-rank">${rankEmojis[i]||'✦'}</div>
+      ${!p.isMe?`<button class="friend-remove" onclick="removeFriend('${p.id}')" title="Remove">✕</button>`:''}
+    </div>`).join('');
+}
+
+function removeFriend(id){
+  friends = friends.filter(f=>f.id!==id);
+  saveLocal();
+  renderFriendsView();
+}
+
+function copyFloatId(){
+  const id = myIdentity.id;
+  navigator.clipboard.writeText(id).catch(()=>{});
+  const btn = document.getElementById('copyIdBtn');
+  btn.textContent = 'Copied!';
+  btn.classList.add('copied');
+  setTimeout(()=>{ btn.textContent='Copy'; btn.classList.remove('copied'); }, 2000);
+}
+
+// ── boot identity ──
+function initFriends(){
+  myIdentity = getOrCreateIdentity();
+  loadLocal();
+  document.getElementById('myFloatId').textContent = myIdentity.id;
+  // push data to cloud on load so friends can find us
+  setTimeout(pushMyData, 1500);
+}
+
+// ═══════════════════════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════════════════════
+setupSpace();
+setupObDots();
+initFriends();
+document.getElementById('skipOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('skipOverlay'))closeOverlay('skipOverlay');});
+
+// ═══════════════════════════════════════════════════════
+//  QUIZ SKIP / REDO / EDIT
+// ═══════════════════════════════════════════════════════
+function closeOverlay(id){document.getElementById(id).classList.remove('open');}
+
+function confirmSkip(){document.getElementById('skipOverlay').classList.add('open');}
+function skipToApp(){
+  closeOverlay('skipOverlay');
+  ob.name=document.getElementById('userName').value.trim()||'You';
+  launchApp();
+}
+
+function confirmRedoQuiz(){document.getElementById('redoOverlay').classList.add('open');}
+function redoQuiz(){
+  closeOverlay('redoOverlay');
+  // Clear quiz-seeded profile cards (those seeded in finishOnboarding)
+  // We flag them vs manually added by keeping ids below a threshold
+  // Simple approach: just clear all and let them re-seed from fresh quiz
+  profile.wins=profile.wins.filter(c=>!c.fromQuiz);
+  profile.gratitude=profile.gratitude.filter(c=>!c.fromQuiz);
+  profile.excited=profile.excited.filter(c=>!c.fromQuiz);
+  renderAllSections();
+  // Reset all quiz selections
+  document.querySelectorAll('.choice-btn.selected,.tag.selected,.scale-btn.selected').forEach(el=>el.classList.remove('selected'));
+  document.querySelectorAll('.check-item.checked').forEach(el=>el.classList.remove('checked'));
+  document.getElementById('userName').value=ob.name;
+  // Go back to onboarding
+  document.getElementById('mainApp').style.display='none';
+  document.getElementById('onboarding').style.display='block';
+  obGoTo(0);
+}
+
+function goEditQuiz(){
+  // Go back to onboarding at screen 1 with answers preserved
+  document.getElementById('mainApp').style.display='none';
+  document.getElementById('onboarding').style.display='block';
+  document.getElementById('userName').value=ob.name;
+  obGoTo(1);
+}
+</script>
+</body>
+</html>
